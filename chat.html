@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>SENAC Vídeos</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --senac-blue: #005ca9;
+            --senac-orange: #ff7a00;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #000;
+            font-family: Arial, Helvetica, sans-serif;
+            /* overflow: hidden; */
+            color: white;
+        }
+
+        .intro {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: radial-gradient(circle at center, #0d2740, #000);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: introFade 2s forwards;
+        }
+
+        .intro img {
+            width: 180px;
+            animation: zoom 1.4s ease;
+        }
+
+        .play {
+            transition: .2s;
+        }
+
+        .show-play {
+            opacity: 1;
+        }
+
+        @keyframes introFade {
+            0% {
+                opacity: 1;
+            }
+
+            85% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+
+        @keyframes zoom {
+            0% {
+                transform: scale(.6);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .topo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+
+            z-index: 1000;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding:
+                calc(env(safe-area-inset-top) + 12px) 20px 16px;
+
+            background: linear-gradient(to bottom,
+                    rgba(0, 0, 0, .95),
+                    rgba(0, 0, 0, .65),
+                    transparent);
+        }
+
+        .logoSenac {
+            position: absolute;
+            left: 16px;
+            top: calc(env(safe-area-inset-top) + 10px);
+        }
+
+        .logoSenac img {
+            width: 42px;
+        }
+
+        .menuTopo {
+            display: flex;
+            align-items: center;
+            gap: 55px;
+        }
+
+        .menuTopo span {
+            font-size: 16px;
+            font-weight: bold;
+            opacity: .75;
+        }
+
+        .ativo {
+            opacity: 1 !important;
+            border-bottom: 2px solid white;
+            padding-bottom: 5px;
+        }
+
+        .menuTopo a {
+            text-decoration: none;
+            color: white;
+        }
+
+        .container {
+            height: 100dvh;
+            overflow-y: auto;
+
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+
+            scrollbar-width: none;
+        }
+
+        .container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .post {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+
+            overflow: hidden;
+            background: #000;
+
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
+
+        .instaCrop {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: #000;
+        }
+
+        .instaVideo {
+            position: absolute;
+
+            top: -140px;
+            bottom: -900px;
+            /* corta comentários */
+
+            left: 0;
+            width: 100%;
+
+            height: calc(100vh + 420px);
+
+            border: none;
+        }
+
+        .video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .overlay {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top,
+                    rgba(0, 0, 0, 0.95),
+                    rgba(0, 0, 0, 0.15),
+                    rgba(0, 0, 0, 0.6));
+        }
+
+        .info {
+            position: absolute;
+            left: 18px;
+            bottom: 85px;
+            z-index: 10;
+            max-width: 75%;
+        }
+
+        .perfil {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 8px 14px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 14px;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .perfil::before {
+            content: "●";
+            color: var(--senac-orange);
+            font-size: 10px;
+        }
+
+        .descricao {
+            font-size: 15px;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.96);
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 12px;
+            background: rgba(0, 92, 169, 0.85);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .acoes {
+            position: absolute;
+            right: 14px;
+            bottom: 190px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .acao {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .acao span {
+            width: 58px;
+            height: 58px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            font-size: 24px;
+        }
+
+        .acao small {
+            margin-top: 6px;
+            font-size: 12px;
+        }
+
+        .liked span {
+            background: rgba(255, 0, 76, 0.25);
+            color: #ff004c;
+            transform: scale(1.15);
+        }
+
+        .play {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .show-play {
+            opacity: 1;
+            justify-self: center;
+            align-self: center;
+
+        }
+
+        @media(min-width: 900px) {
+            body {
+                background: #000;
+                font-family: Arial, Helvetica, sans-serif;
+                overflow: hidden;
+                color: white;
+            }
+
+            .container {
+                width: 100%;
+                height: 100%;
+
+                overflow-y: scroll;
+                overflow-x: hidden;
+
+                scroll-snap-type: y mandatory;
+                scroll-behavior: smooth;
+
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-y: contain;
+
+                scrollbar-width: none;
+            }
+
+            .container::-webkit-scrollbar {
+                display: none;
+            }
+
+            .post {
+                position: relative;
+
+                width: 100%;
+                height: 100dvh;
+
+                overflow: hidden;
+                background: #000;
+
+                scroll-snap-align: start;
+                scroll-snap-stop: always;
+            }
+
+            .video {
+                border-radius: 24px;
+            }
+
+            .topo {
+                width: 430px;
+                left: 50%;
+                transform: translateX(-50%);
+                border-radius: 0 0 20px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="topo">
+
+        <div class="logoSenac">
+            <a href="https://ma.senac.br/unidade/cep-santa-ines/" target="_blank"><img
+                    src="https://www.ba.senac.br/assets/template/images/senac_logo_branco.png"></a>
+        </div>
+
+        <div class="menuTopo">
+            <span class="ativo">Para Você</span>
+        </div>
+
+    </div>
+
+    <div class="container" id="feed">
+
+        <!-- POST 1 -->
+
+    </div>
+    <script async src="https://www.instagram.com/embed.js"></script>
+    <script>
+
+        function iniciarScrollTikTok() {
+
+            const container =
+                document.querySelector('.container');
+
+            let travado = false;
+
+            container.addEventListener(
+                'wheel',
+                (e) => {
+
+                    e.preventDefault();
+
+                    if (travado) return;
+
+                    travado = true;
+
+                    const altura =
+                        window.innerHeight;
+
+                    container.scrollBy({
+                        top:
+                            e.deltaY > 0
+                                ? altura
+                                : -altura,
+                        behavior: 'smooth'
+                    });
+
+                    setTimeout(() => {
+                        travado = false;
+                    }, 350);
+                },
+                { passive: false }
+            );
+        }
+        async function carregarFeed() {
+
+            const feed =
+                document.getElementById('feed');
+
+            // pega vídeos
+            const response =
+                await fetch('/api/videos');
+
+            const videos =
+                await response.json();
+
+            // seus dados
+            const dados = [
+                {
+                    "Perfil": "senacmaranhao",
+                    "Título": "Artes Visuais",
+                    "Tag": "Semana S"
+                },
+                {
+                    "Perfil": "senacmaranhao",
+                    "Título": "Aula da Saudade",
+                    "Tag": "Semana S"
+                },
+                {
+                    "Perfil": "senacmaranhao",
+                    "Título": "Encontro de gestores SEBRAETEC",
+                    "Tag": "SEBRAETEC"
+                },
+                {
+                    "Perfil": "administrativo_01",
+                    "Título": "Formatura Turma de Administração",
+                    "Tag": "ADM"
+                },
+                {
+                    "Perfil": "ti.senac.sti",
+                    "Título": "loop coding",
+                    "Tag": "DEV"
+                },
+                {
+                    "Perfil": "senacmaranhao",
+                    "Título": "Maurício Feijó",
+                    "Tag": "SENAC"
+                }
+            ];
+
+            feed.innerHTML = '';
+
+            videos.forEach((video) => {
+
+                // procura os dados pelo nome do vídeo
+                const info =
+                    dados.find(item =>
+                        item.Título.trim().toLowerCase() ===
+                        video.nome.trim().toLowerCase()
+                    );
+
+                feed.innerHTML += `
+
+        <section class="post">
+
+            <video
+                class="video"
+                src="${video.url}"
+                loop
+                playsinline
+                preload="metadata">
+            </video>
+
+            <div class="overlay"></div>
+
+            <div class="play">▶</div>
+
+            <div class="info">
+
+                <div class="perfil">
+                    @${info?.Perfil || 'senacmaranhao'}
+                </div>
+
+                <div class="descricao">
+                    ${info?.Título || video.nome}
+                </div>
+
+                <div class="tag">
+                    ${info?.Tag || 'SENAC'}
+                </div>
+
+            </div>
+
+            ${acoesHtml()}
+
+        </section>
+        `;
+            });
+
+            iniciarVideos();
+            ativarLike();
+            ativarWhatsapp();
+            ativarMute();
+            iniciarScrollTikTok();
+        }
+
+        function iniciarVideos() {
+
+            const videos =
+                document.querySelectorAll('.video');
+
+            const observer =
+                new IntersectionObserver(
+                    entries => {
+
+                        entries.forEach(entry => {
+
+                            const video =
+                                entry.target;
+
+                            const playIcon =
+                                video.parentElement
+                                    .querySelector('.play');
+
+                            if (entry.isIntersecting) {
+
+                                video.play()
+                                    .catch(() => { });
+
+                                playIcon.classList.remove(
+                                    'show-play'
+                                );
+
+                            } else {
+
+                                video.pause();
+
+                                playIcon.classList.add(
+                                    'show-play'
+                                );
+                            }
+                        });
+
+                    },
+                    {
+                        threshold: 0.7
+                    }
+                );
+
+            videos.forEach(video => {
+
+                observer.observe(video);
+
+                const playIcon =
+                    video.parentElement
+                        .querySelector('.play');
+
+                // clique na tela
+                video.addEventListener(
+                    'click',
+                    () => {
+
+                        if (video.paused) {
+
+                            video.play();
+
+                            playIcon.classList.remove(
+                                'show-play'
+                            );
+
+                        } else {
+
+                            video.pause();
+
+                            playIcon.classList.add(
+                                'show-play'
+                            );
+                        }
+                    }
+                );
+
+
+            });
+        }
+
+        function acoesHtml() {
+
+            return `
+    <div class="acoes">
+
+        <div class="acao likeBtn">
+            <span>❤︎</span>
+            <small>Curtir</small>
+        </div>
+
+        <div class="acao shareBtn">
+            <span>🗪</span>
+            <small>WhatsApp</small>
+        </div>
+
+        <div class="acao muteBtn">
+    <span>🔇</span>
+    <small>Mutar</small>
+</div>
+
+    </div>
+    `;
+        }
+
+        function ativarMute() {
+
+            document
+                .querySelectorAll('.muteBtn')
+                .forEach(btn => {
+
+                    btn.addEventListener('click', () => {
+
+                        const post =
+                            btn.closest('.post');
+
+                        const video =
+                            post.querySelector('.video');
+
+                        const icon =
+                            btn.querySelector('span');
+
+                        const texto =
+                            btn.querySelector('small');
+
+                        // alterna mute
+                        video.muted =
+                            !video.muted;
+
+                        // muda ícone/texto
+                        if (video.muted) {
+
+                            icon.textContent = '🔊';
+                            texto.textContent = 'Tocar';
+
+                        } else {
+
+                            icon.textContent = '🔇';
+                            texto.textContent = 'Mutar';
+                        }
+                    });
+                });
+        }
+
+        function ativarLike() {
+
+            document
+                .querySelectorAll(
+                    '.likeBtn'
+                )
+                .forEach(btn => {
+
+                    btn.addEventListener(
+                        'click',
+                        () => {
+
+                            btn.classList
+                                .toggle(
+                                    'liked'
+                                );
+                        }
+                    );
+                });
+        }
+
+        function ativarWhatsapp() {
+
+            document
+                .querySelectorAll(
+                    '.shareBtn'
+                )
+                .forEach(btn => {
+
+                    btn.addEventListener(
+                        'click',
+                        () => {
+
+                            const numero =
+                                '559836531601';
+
+                            const mensagem =
+                                encodeURIComponent(
+                                    'Olá! Quero mais informações sobre os cursos do SENAC-MA. Por favor, me envie detalhes sobre os cursos disponíveis, horários e valores. Obrigado!'
+                                );
+
+                            window.open(
+                                `https://wa.me/${numero}?text=${mensagem}`,
+                                '_blank'
+                            );
+                        }
+                    );
+                });
+        }
+
+        carregarFeed();
+
+
+
+    </script>
+</body>
+
+</html>

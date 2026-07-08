@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SENAC FlipBook - Manual do Aluno (Funcional)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4f8 0%, #d9e2ec 100%);
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .senac-book {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .2);
+            width: 98vw;
+            height: 98vh;
+            max-width: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .senac-header {
+            background: linear-gradient(135deg, #004B8D 0%, #003366 100%);
+            padding: 15px 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #F5821F;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            background: #F5821F;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 24px;
+            color: #004B8D;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo-text h1 {
+            color: white;
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            color: #F5821F;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .senac-slogan {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 6px 18px;
+            border-radius: 40px;
+            color: #FFD966;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .toolbar {
+            background: #fef7e8;
+            padding: 15px 25px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            border-bottom: 1px solid #F5821F40;
+        }
+
+        .toolbar button,
+        .toolbar label {
+            background: #004B8D;
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .toolbar button:hover,
+        .toolbar label:hover {
+            background: #F5821F;
+            transform: translateY(-2px);
+            color: #1a2a3a;
+        }
+
+        .toolbar input[type="file"] {
+            display: none;
+        }
+
+        .zoom-group {
+            background: white;
+            border-radius: 50px;
+            padding: 3px 10px;
+            display: flex;
+            gap: 8px;
+            border: 1px solid #004B8D30;
+        }
+
+        .zoom-group button {
+            padding: 5px 12px;
+            background: #004B8D;
+        }
+
+        .page-indicator {
+            background: #F5821F;
+            color: #004B8D;
+            font-weight: bold;
+            padding: 8px 18px;
+            border-radius: 40px;
+            min-width: 140px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .book-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: auto;
+            background: #e9dfc7;
+        }
+
+        .book-container {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #flipbook {
+            position: relative;
+            margin: 0 auto;
+            background: #f0e6d2;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+        }
+
+        /* AJUSTE CRÍTICO PARA TELA CHEIA DO PDF */
+        #flipbook:fullscreen {
+            width: 100vw !important;
+            height: 100vh !important;
+            background: #1e1e1e !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            margin: 0;
+        }
+
+        #flipbook:fullscreen .page {
+            position: absolute;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            max-width: 95vw !important;
+            max-height: 95vh !important;
+            width: 85% !important;
+            /* Preserva proporção aproximada no modo cheio */
+            height: 90% !important;
+        }
+
+        #flipbook:fullscreen .page.flipped {
+            transform: translate(-50%, -50%) rotateY(-180deg) !important;
+        }
+
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            backface-visibility: hidden;
+            transform-origin: left center;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .page canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+
+        .page.flipped {
+            transform: rotateY(-180deg);
+            pointer-events: none;
+        }
+
+        .loader-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 75, 141, 0.92);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            backdrop-filter: blur(6px);
+        }
+
+        .loader-spinner {
+            width: 70px;
+            height: 70px;
+            border: 6px solid #F5821F;
+            border-top: 6px solid white;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader-text {
+            background: #F5821F;
+            color: #004B8D;
+            padding: 10px 28px;
+            border-radius: 50px;
+            font-weight: bold;
+            margin-top: 25px;
+        }
+
+        .controls-manual {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            background: #fef7e8;
+            border-top: 1px solid #F5821F30;
+        }
+
+        .flip-btn {
+            background: #F5821F;
+            color: #004B8D;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .flip-btn:hover:not(:disabled) {
+            background: #004B8D;
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .flip-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-message {
+            background: #e9e0ce;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #004B8D;
+            border-left: 5px solid #F5821F;
+        }
+
+        footer {
+            background: #003366;
+            color: #FFD966;
+            text-align: center;
+            padding: 12px;
+            font-size: 0.7rem;
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        @media (max-width: 750px) {
+            .senac-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .toolbar button,
+            .toolbar label {
+                padding: 6px 12px;
+                font-size: 0.7rem;
+            }
+
+            .flip-btn {
+                padding: 6px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="senac-book">
+        <div class="senac-header">
+            <div class="logo-area">
+            </div>
+            <div class="senac-slogan">MANUAL DO ALUNO • FLIPBOOK</div>
+        </div>
+        <div class="toolbar">
+            <div class="zoom-group">
+                <button id="zoomOutBtn">🔍−</button>
+                <span class="zoom-value" id="zoomPercent">100%</span>
+                <button id="zoomInBtn">🔍+</button>
+            </div>
+            <button id="fullscreenBtn">⛶ Tela cheia</button>
+            <div class="page-indicator" id="pageCounter">Página 0 / 0</div>
+        </div>
+        <div class="book-wrapper" id="bookWrapper">
+            <div class="book-container" id="zoomContainer">
+                <div id="flipbook" style="position: relative;"></div>
+            </div>
+        </div>
+        <div class="controls-manual">
+            <button class="flip-btn" id="prevBtn">◀ Anterior</button>
+            <button class="flip-btn" id="nextBtn">Próxima ▶</button>
+        </div>
+        
+    </div>
+    <div class="loader-overlay" id="loaderOverlay">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Renderizando PDF...</div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let pagesCanvases = [];
+        let currentPage = 1;
+        let totalPages = 0;
+        let isAnimating = false;
+        let currentZoom = 1;
+        const ZOOM_STEP = 0.1;
+        const MIN_ZOOM = 0.6;
+        const MAX_ZOOM = 2.0;
+
+        const flipbookDiv = document.getElementById('flipbook');
+        const zoomContainer = document.getElementById('zoomContainer');
+        const pageCounter = document.getElementById('pageCounter');
+        const loader = document.getElementById('loaderOverlay');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const zoomPercent = document.getElementById('zoomPercent');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const bookWrapper = document.getElementById('bookWrapper');
+
+        function showLoader(show, text) {
+            const txt = document.querySelector('.loader-text');
+            if (txt && text) txt.innerText = text;
+            loader.style.display = show ? 'flex' : 'none';
+        }
+
+        function updateUI() {
+            pageCounter.innerText = totalPages ? `Página ${currentPage} / ${totalPages}` : 'Página 0 / 0';
+            prevBtn.disabled = (currentPage <= 1);
+            nextBtn.disabled = (currentPage >= totalPages || totalPages === 0);
+        }
+
+        function applyZoom() {
+            zoomContainer.style.transform = `scale(${currentZoom})`;
+            zoomContainer.style.transformOrigin = 'center center';
+            zoomPercent.innerText = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function zoomIn() { if (totalPages === 0 || document.fullscreenElement) return; let n = Math.min(currentZoom + ZOOM_STEP, MAX_ZOOM); if (n !== currentZoom) { currentZoom = n; applyZoom(); } }
+        function zoomOut() { if (totalPages === 0 || document.fullscreenElement) return; let n = Math.max(currentZoom - ZOOM_STEP, MIN_ZOOM); if (n !== currentZoom) { currentZoom = n; applyZoom(); } }
+
+        // CORREÇÃO DO EVENTO DE TELA CHEIA: Foca exclusivamente no elemento do PDF (#flipbook)
+        function toggleFullscreen() {
+            if (totalPages === 0) return;
+            if (!document.fullscreenElement) {
+                flipbookDiv.requestFullscreen().catch(err => console.warn(err));
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        async function renderPageToCanvas(page, targetWidth, targetHeight) {
+            const viewportOrig = page.getViewport({ scale: 1 });
+            const scaleX = (targetWidth * 1.8) / viewportOrig.width;
+            const scaleY = (targetHeight * 1.8) / viewportOrig.height;
+            let scale = Math.max(scaleX, scaleY, 1.5);
+            scale = Math.min(scale, 3.0);
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport, background: 'white' }).promise;
+            return canvas;
+        }
+
+        async function processPDF(arrayBuffer, logicalWidth, logicalHeight) {
+            showLoader(true, "Renderizando páginas...");
+            try {
+                const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, useSystemFonts: true });
+                const pdf = await loadingTask.promise;
+                const numPages = pdf.numPages;
+                if (numPages === 0) throw new Error("PDF vazio");
+                const canvases = [];
+                for (let i = 1; i <= numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const canvas = await renderPageToCanvas(page, logicalWidth, logicalHeight);
+                    canvases.push(canvas);
+                    showLoader(true, `Carregando: ${i}/${numPages}`);
+                }
+                showLoader(false);
+                return { canvases, total: numPages };
+            } catch (err) {
+                showLoader(false);
+                throw err;
+            }
+        }
+
+        function renderSpread() {
+            if (!pagesCanvases.length) return;
+            flipbookDiv.innerHTML = '';
+
+            // Página Esquerda
+            const leftPage = document.createElement('div');
+            leftPage.className = 'page';
+            leftPage.style.zIndex = '2';
+
+            const origCanvasLeft = pagesCanvases[currentPage - 1];
+            const newCanvasLeft = document.createElement('canvas');
+            newCanvasLeft.width = origCanvasLeft.width;
+            newCanvasLeft.height = origCanvasLeft.height;
+            const ctxLeft = newCanvasLeft.getContext('2d');
+            ctxLeft.drawImage(origCanvasLeft, 0, 0);
+            leftPage.appendChild(newCanvasLeft);
+            flipbookDiv.appendChild(leftPage);
+
+            // Página Direita
+            if (currentPage < totalPages) {
+                const rightPage = document.createElement('div');
+                rightPage.className = 'page';
+                rightPage.style.zIndex = '1';
+
+                const origCanvasRight = pagesCanvases[currentPage];
+                const newCanvasRight = document.createElement('canvas');
+                newCanvasRight.width = origCanvasRight.width;
+                newCanvasRight.height = origCanvasRight.height;
+                const ctxRight = newCanvasRight.getContext('2d');
+                ctxRight.drawImage(origCanvasRight, 0, 0);
+                rightPage.appendChild(newCanvasRight);
+                flipbookDiv.appendChild(rightPage);
+
+                leftPage.style.cursor = 'pointer';
+                rightPage.style.cursor = 'pointer';
+                leftPage.onclick = (e) => { e.stopPropagation(); if (!isAnimating) nextPage(); };
+                rightPage.onclick = (e) => { e.stopPropagation(); if (!isAnimating) nextPage(); };
+            } else {
+                leftPage.style.cursor = 'default';
+            }
+
+            // Zona de clique traseira (Voltar página)
+            if (currentPage > 1) {
+                const backZone = document.createElement('div');
+                backZone.style.position = 'absolute';
+                backZone.style.left = '0';
+                backZone.style.top = '0';
+                backZone.style.width = '35%';
+                backZone.style.height = '100%';
+                backZone.style.zIndex = '10';
+                backZone.style.cursor = 'pointer';
+                backZone.onclick = (e) => { e.stopPropagation(); if (!isAnimating) prevPage(); };
+                flipbookDiv.appendChild(backZone);
+            }
+        }
+
+        function nextPage() {
+            if (isAnimating || currentPage >= totalPages || totalPages === 0) return;
+            isAnimating = true;
+            const leftPage = flipbookDiv.querySelector('.page:first-child');
+            if (!leftPage) { isAnimating = false; return; }
+
+            leftPage.classList.add('flipped');
+            setTimeout(() => {
+                currentPage++;
+                renderSpread();
+                updateUI();
+                isAnimating = false;
+            }, 600);
+        }
+
+        function prevPage() {
+            if (isAnimating || currentPage <= 1 || totalPages === 0) return;
+            isAnimating = true;
+
+            const leftPage = flipbookDiv.querySelector('.page:first-child');
+            if (leftPage) {
+                leftPage.style.transition = 'transform 0.2s ease';
+                leftPage.style.transform = 'scale(0.98)';
+
+                setTimeout(() => {
+                    currentPage--;
+                    renderSpread();
+                    updateUI();
+                    isAnimating = false;
+                }, 200);
+            } else {
+                currentPage--;
+                renderSpread();
+                updateUI();
+                isAnimating = false;
+            }
+        }
+
+        async function loadPDFAndDisplay(arrayBuffer) {
+            const maxW = Math.min(1600, window.innerWidth - 80);
+            let w = maxW * 0.85;
+            if (w < 400) w = 400;
+            if (w > 1400) w = 1400;
+            const h = w / 1.414;
+
+            try {
+                const result = await processPDF(arrayBuffer, w, h);
+                if (result && result.canvases.length) {
+                    pagesCanvases = result.canvases;
+                    totalPages = result.total;
+                    currentPage = 1;
+
+                    flipbookDiv.style.width = w + 'px';
+                    flipbookDiv.style.height = h + 'px';
+                    flipbookDiv.style.display = 'block';
+
+                    renderSpread();
+                    currentZoom = 1;
+                    applyZoom();
+                    updateUI();
+                } else {
+                    throw new Error("Nenhuma página pôde ser processada.");
+                }
+            } catch (err) {
+                console.error(err);
+                flipbookDiv.style.display = 'flex';
+                flipbookDiv.style.width = '600px';
+                flipbookDiv.style.height = '424px';
+                flipbookDiv.innerHTML = `<div style="text-align:center; padding:20px; color:#c00;"><strong>Erro ao renderizar PDF</strong><br>${err.message}</div>`;
+                totalPages = 0;
+                updateUI();
+            }
+        }
+
+        async function carregarPDFPadrao(){
+
+    try{
+
+        showLoader(true,"Carregando Manual...");
+
+        const response = await fetch("/MANUAL_DO_ALUNO.pdf");
+
+        if(!response.ok){
+            throw new Error("PDF não encontrado");
+        }
+
+        const buffer = await response.arrayBuffer();
+
+        await loadPDFAndDisplay(buffer);
+
+    }catch(err){
+
+        console.error(err);
+
+        flipbookDiv.innerHTML = `
+        <div style="text-align:center;color:red">
+            Erro ao carregar MANUAL_DO_ALUNO.pdf
+        </div>`;
+
+    }finally{
+
+        showLoader(false);
+
+    }
+}
+
+        function triggerManual() {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.pdf';
+            inp.onchange = (e) => { if (e.target.files[0]) loadPDFFromFile(e.target.files[0]); };
+            inp.click();
+        }
+
+        // Atalhos de teclado para navegação opcional quando estiver em tela cheia
+        window.addEventListener('keydown', (e) => {
+            if (document.fullscreenElement) {
+                if (e.key === "ArrowRight" || e.key === " ") nextPage();
+                if (e.key === "ArrowLeft") prevPage();
+            }
+        });
+
+        prevBtn.addEventListener('click', prevPage);
+        nextBtn.addEventListener('click', nextPage);
+        zoomInBtn.addEventListener('click', zoomIn);
+        zoomOutBtn.addEventListener('click', zoomOut);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+        // Inicialização da UI principal
+        flipbookDiv.style.width = '1500px';
+        flipbookDiv.style.height = '800px';
+        flipbookDiv.style.display = 'flex';
+        flipbookDiv.style.alignItems = 'center';
+        flipbookDiv.style.justifyContent = 'center';
+        flipbookDiv.style.background = '#fffaf0';
+        flipbookDiv.style.borderRadius = '12px';
+        flipbookDiv.style.boxShadow = '0 10px 20px rgba(0,0,0,0.1)';
+        totalPages = 0;
+        updateUI();
+    </script>
+</body>
+
+</html>

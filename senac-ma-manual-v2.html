@@ -1,0 +1,4157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Manual do Aluno – SENAC Maranhão</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --orange: #F7941D;
+      --orange-dark: #d4780d;
+      --orange-light: #fdb55a;
+      --navy: #0d1b3e;
+      --navy2: #0f2045;
+      --navy3: #1a2f5a;
+      --text: #f0ecdf;
+      --muted: rgba(240, 236, 223, .52);
+      --card: #152440;
+      --border: rgba(247, 148, 29, .15);
+      --radius: 12px;
+      --radius-lg: 20px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%
+    }
+
+    body {
+      font-family: 'Raleway', sans-serif;
+      font-weight: 300;
+      background: var(--navy);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased
+    }
+
+    strong {
+      font-weight: 600
+    }
+
+    /* ============================
+   BOTÃO FLUTUANTE EMERGÊNCIA (FAB)
+============================ */
+.fire-fab {
+  position: fixed;
+  right: 3%;
+  top: 3%;
+  z-index: 1200;
+  ...
+}
+
+    @keyframes fireFabFloat {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .fire-fab-btn {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      min-width: 56px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff2b2b, #d50000, #8b0000);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      animation: fireFabPulse 1.6s infinite;
+      transition: border-radius .35s ease;
+    }
+
+    @keyframes fireFabPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(255, 60, 60, .55), 4px 4px 24px rgba(255, 0, 0, .35);
+      }
+
+      70% {
+        box-shadow: 0 0 0 14px rgba(255, 60, 60, 0), 4px 4px 24px rgba(255, 0, 0, .35);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 60, 60, 0), 4px 4px 24px rgba(255, 0, 0, .35);
+      }
+    }
+
+    .fire-fab-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+      animation: fireFabShine 2.6s ease-in-out infinite;
+    }
+
+    @keyframes fireFabShine {
+      0% {
+        left: -60%;
+      }
+
+      100% {
+        left: 140%;
+      }
+    }
+
+    .fire-fab-icon {
+      font-size: 26px;
+      position: relative;
+      z-index: 1;
+      animation: fireFabJump .7s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 8px #ffb300);
+    }
+
+    @keyframes fireFabJump {
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.18) rotate(-6deg);
+      }
+    }
+
+    .fire-fab-label {
+      max-width: 0;
+      opacity: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      height: 56px;
+      margin-left: -8px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      background: transparent;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1.25;
+      letter-spacing: .02em;
+      transition: max-width .45s cubic-bezier(.4, 0, .2, 1), opacity .35s ease, padding .45s ease;
+    }
+
+    .fire-fab:hover .fire-fab-label,
+    .fire-fab.open .fire-fab-label {
+      max-width: 240px;
+      opacity: 1;
+      padding: 0 20px 0 16px;
+    }
+
+    .fire-fab:hover .fire-fab-btn,
+    .fire-fab.open .fire-fab-btn {
+      border-radius: 16px;
+    }
+
+    /* ── MODAL DE EMERGÊNCIA ── */
+    .fire-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 25, .78);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .fire-modal-overlay.open {
+      display: flex;
+    }
+
+    .fire-modal {
+      width: min(480px, 100%);
+      background: #132240;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 80, 80, .3);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+      overflow: hidden;
+      animation: fireModalIn .35s ease;
+    }
+
+    @keyframes fireModalIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .fire-modal-head {
+      background: linear-gradient(135deg, #ff0000, #8b0000);
+      padding: 22px 50px 22px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .fire-modal-head .fire-fab-icon {
+      font-size: 34px;
+    }
+
+    .fire-modal-head h3 {
+      color: #fff;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: .01em;
+    }
+
+    .fire-modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .15);
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s;
+    }
+
+    .fire-modal-close:hover {
+      background: rgba(255, 255, 255, .3);
+    }
+
+    .fire-modal-body {
+      padding: 22px 26px 28px;
+    }
+
+    .fire-modal-body ol {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fire-modal-body li {
+      font-size: 14px;
+      color: #f0ecdf;
+      line-height: 1.55;
+      font-weight: 300;
+    }
+
+    .fire-modal-body li b {
+      color: #ff6b6b;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .fire-fab {
+        bottom: 90px;
+      }
+
+      .fire-fab-label {
+        font-size: 11.5px;
+      }
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--navy);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+      transition: opacity .5s ease
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .loader-logo {
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--orange);
+      letter-spacing: -.02em;
+      animation: loaderPulse 1.2s ease-in-out infinite
+    }
+
+    @keyframes loaderPulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
+
+    .loader-bar {
+      width: 120px;
+      height: 2px;
+      background: rgba(247, 148, 29, .15);
+      border-radius: 2px;
+      overflow: hidden
+    }
+
+    .loader-bar-fill {
+      height: 100%;
+      background: var(--orange);
+      border-radius: 2px;
+      animation: loaderFill 1.8s ease forwards
+    }
+
+    @keyframes loaderFill {
+      from {
+        width: 0
+      }
+
+      to {
+        width: 100%
+      }
+    }
+
+    /* ── NAV ── */
+    /* SIDEBAR ESQUERDA */
+    nav {
+      position: fixed;
+      top: 0;
+      left: -150px;
+      /* escondida por padrão */
+      width: 150px;
+      height: 100vh;
+      background: rgba(13, 27, 62, .98);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 20px;
+      z-index: 1000;
+      transition: left .4s cubic-bezier(.4, 0, .2, 1);
+      /* animação suave */
+    }
+
+    nav.open {
+      left: 0;
+    }
+
+    /* Gatilho da aba */
+    .nav-trigger {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 72px;
+      background: var(--orange);
+      border-radius: 0 10px 10px 0;
+      cursor: pointer;
+      z-index: 1001;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 3px 0 12px rgba(247, 148, 29, .3);
+      transition: width .3s ease, left .4s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    nav.open~.nav-trigger,
+    .nav-trigger.open {
+      left: 150px;
+    }
+
+    .nav-trigger svg {
+      color: #fff;
+      transition: transform .3s ease;
+    }
+
+    .nav-trigger.open svg {
+      transform: rotate(180deg);
+    }
+
+    /* Logo */
+    .nav-logo {
+      margin-bottom: 30px;
+      justify-content: center;
+    }
+
+    /* Links */
+    .nav-links {
+
+      display: flex;
+      flex-direction: column;
+      gap: 5%;
+      align-items: stretch;
+    }
+
+    /* LINKS DA SIDEBAR */
+    .nav-links a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      border-radius: 12px;
+
+      color: #bfc9e0;
+      text-decoration: none;
+      font-weight: 500;
+
+      transition: all .3s ease;
+    }
+
+    /* BARRA LATERAL INDICADORA */
+    .nav-links a::before {
+      content: "";
+      position: absolute;
+      left: -20px;
+      top: 50%;
+      transform: translateY(-50%);
+
+      width: 4px;
+      height: 0;
+
+      background: #ff8c00;
+      border-radius: 10px;
+
+      transition: all .3s ease;
+    }
+
+    /* HOVER */
+    .nav-links a:hover {
+      background: rgba(255, 140, 0, .12);
+      color: #ffffff;
+      transform: translateX(6px);
+    }
+
+    .nav-links a:hover::before {
+      height: 70%;
+    }
+
+    /* ITEM ATIVO */
+    .nav-links a.active {
+      background: linear-gradient(90deg,
+          rgba(255, 140, 0, .25),
+          rgba(255, 140, 0, .08));
+
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255, 140, 0, .2);
+    }
+
+    .nav-links a.active::before {
+      height: 80%;
+    }
+
+    .btn {
+      background: var(--orange);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 12px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform .2s, opacity .2s, box-shadow .2s;
+      min-height: 44px;
+    }
+
+    /* Botão contato */
+    .nav-right {
+      margin-top: auto;
+      width: 100%;
+    }
+
+    .nav-cta {
+      display: block;
+      text-align: center;
+    }
+
+    .nav-cta:hover {
+      opacity: .85;
+      transform: translateY(-1px)
+    }
+
+
+
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px;
+      min-width: 44px;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .hamburger span {
+      width: 20px;
+      height: 1.5px;
+      background: var(--text);
+      border-radius: 2px;
+      transition: .3s;
+      display: block
+    }
+
+    .hamburger.open span:nth-child(1) {
+      transform: translateY(5.5px) rotate(45deg)
+    }
+
+    .hamburger.open span:nth-child(2) {
+      opacity: 0;
+      transform: scaleX(0)
+    }
+
+    .hamburger.open span:nth-child(3) {
+      transform: translateY(-5.5px) rotate(-45deg)
+    }
+
+    /* ── MOBILE MENU ── */
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 18, 44, .98);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transform: translateY(-100%);
+      transition: transform .4s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .mobile-menu.open {
+      transform: none
+    }
+
+    .mobile-menu a {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: .06em;
+      padding: 6px 24px;
+      transition: color .2s, transform .2s;
+      opacity: 0;
+      transform: translateY(20px)
+    }
+
+    .mobile-menu.open a {
+      opacity: 1;
+      transform: none
+    }
+
+    .mobile-menu.open a:nth-child(1) {
+      transition-delay: .05s
+    }
+
+    .mobile-menu.open a:nth-child(2) {
+      transition-delay: .1s
+    }
+
+    .mobile-menu.open a:nth-child(3) {
+      transition-delay: .15s
+    }
+
+    .mobile-menu.open a:nth-child(4) {
+      transition-delay: .2s
+    }
+
+    .mobile-menu.open a:nth-child(5) {
+      transition-delay: .25s
+    }
+
+    .mobile-menu.open a:nth-child(6) {
+      transition-delay: .3s
+    }
+
+    .mobile-menu.open a:nth-child(7) {
+      transition-delay: .35s
+    }
+
+    .mobile-menu.open a:nth-child(8) {
+      transition-delay: .4s
+    }
+
+    .mobile-menu a:hover {
+      color: var(--orange);
+      transform: translateX(8px)
+    }
+
+    .mobile-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 8px;
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Raleway', sans-serif;
+      transition: color .2s, transform .2s
+    }
+
+    .mobile-close:hover {
+      color: var(--orange);
+      transform: rotate(90deg)
+    }
+
+    .hamburger,
+    .mobile-menu {
+      display: none !important;
+    }
+
+    .site-layout {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .site-layout.sidebar-open {
+      grid-template-columns: 1fr 450px;
+    }
+
+    /* ── SIDEBAR BTN ── */
+    .sidebar-btn {
+      position: fixed;
+      right: 0px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 56px;
+      height: 90px;
+      background: var(--orange);
+      border-radius: 12px 0px 0px 12px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 24px;
+      transition: all .3s ease;
+      box-shadow: 0 4px 20px rgba(247, 148, 29, .3);
+      z-index: 500;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .sidebar-btn:hover {
+      transform: translateY(-50%) scale(1.1);
+      box-shadow: 0 6px 30px rgba(247, 148, 29, .4)
+    }
+
+    .sidebar-btn:active {
+      transform: translateY(-50%) scale(0.95)
+    }
+
+    /* ── SIDEBAR MODAL ── */
+    .sidebar-modal {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 450px;
+      height: 100vh;
+      background: var(--card);
+      transform: translateX(100%);
+      transition: transform .4s ease;
+      z-index: 1001;
+    }
+
+    .sidebar-modal.open {
+      transform: translateX(0);
+    }
+
+    /* Conteúdo do site */
+    .site-container {
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      transition: margin-right .4s ease;
+    }
+
+
+    body.sidebar-open .site-container {
+      width: calc(100% - 450px);
+      margin-right: 450px;
+    }
+
+
+
+    /* ── HERO ── */
+    .hero {
+      width: 100%;
+      transition: width .4s ease;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      padding: 80px 5vw 60px
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 68% 40%, rgba(247, 148, 29, .12) 0%, transparent 68%), linear-gradient(135deg, #0d1b3e 0%, #0f2045 50%, #0d1b3e 100%)
+    }
+
+    .hero-dots {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(247, 148, 29, .12) 1px, transparent 1px);
+      background-size: 36px 36px;
+      opacity: .4;
+      animation: dotsDrift 20s linear infinite
+    }
+
+    @keyframes dotsDrift {
+      from {
+        background-position: 0 0
+      }
+
+      to {
+        background-position: 36px 36px
+      }
+    }
+
+    .hero-ring {
+      position: absolute;
+      right: -90px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      border: 1px solid rgba(247, 148, 29, .07);
+      animation: ringPulse 5s ease-in-out infinite
+    }
+
+    .sidebar-overlay {
+      display: none;
+    }
+
+    .sidebar-overlay.show {
+      display: none;
+    }
+
+    .hero-ring2 {
+      position: absolute;
+      right: -40px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      border: 1px solid rgba(247, 148, 29, .12);
+      animation: ringPulse 5s ease-in-out infinite .9s
+    }
+
+    .hero-ring3 {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 1px solid rgba(247, 148, 29, .18);
+      animation: ringPulse 5s ease-in-out infinite 1.8s
+    }
+
+    @keyframes ringPulse {
+
+      0%,
+      100% {
+        transform: translateY(-50%) scale(1)
+      }
+
+      50% {
+        transform: translateY(-50%) scale(1.04)
+      }
+    }
+
+    .hero-content {
+      position: relative;
+      max-width: 620px;
+      width: 100%
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(247, 148, 29, .09);
+      border: 1px solid rgba(247, 148, 29, .27);
+      border-radius: 40px;
+      padding: 6px 14px 6px 8px;
+      margin-bottom: 24px;
+      animation: fadeDown .6s ease .1s both
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: blink 2.5s ease-in-out infinite
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .2
+      }
+    }
+
+    .hero-badge span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange);
+      letter-spacing: .12em;
+      text-transform: uppercase
+    }
+
+    .hero-title {
+      font-weight: 800;
+      font-size: clamp(32px, 5vw, 60px);
+      line-height: 1.05;
+      letter-spacing: -.025em;
+      margin-bottom: 18px;
+      animation: fadeUp .7s ease .2s both
+    }
+
+    .hero-title em {
+      font-style: normal;
+      color: var(--orange);
+      display: inline-block;
+      animation: titleGlow 3s ease-in-out infinite
+    }
+
+    @keyframes titleGlow {
+
+      0%,
+      100% {
+        text-shadow: 0 0 20px rgba(247, 148, 29, .0)
+      }
+
+      50% {
+        text-shadow: 0 0 30px rgba(247, 148, 29, .3)
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.75;
+      max-width: 460px;
+      margin-bottom: 32px;
+      letter-spacing: .01em;
+      animation: fadeUp .7s ease .35s both
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: fadeUp .7s ease .5s both
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 12px 22px;
+      border-radius: 40px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform .2s, opacity .2s, box-shadow .2s;
+      min-height: 44px
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      opacity: .9;
+      box-shadow: 0 8px 28px rgba(247, 148, 29, .35)
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      padding: 12px 22px;
+      border-radius: 40px;
+      text-decoration: none;
+      border: 1px solid rgba(240, 236, 223, .18);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color .2s, background .2s, transform .2s;
+      min-height: 44px
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--orange);
+      background: rgba(247, 148, 29, .07);
+      transform: translateY(-2px)
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 36px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+      animation: fadeUp .7s ease .65s both
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      cursor: default
+    }
+
+    .stat-num {
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--orange);
+      line-height: 1;
+      letter-spacing: -.02em;
+      transition: transform .2s
+    }
+
+    .stat-item:hover .stat-num {
+      transform: scale(1.1)
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: .08em;
+      text-transform: uppercase
+    }
+
+    /* ── FLOATING SCROLL INDICATOR ── */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: fadeUp .7s ease .9s both
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--orange), transparent);
+      animation: scrollLine 1.5s ease-in-out infinite
+    }
+
+    @keyframes scrollLine {
+      0% {
+        opacity: 0;
+        transform: scaleY(0);
+        transform-origin: top
+      }
+
+      50% {
+        opacity: 1;
+        transform: scaleY(1);
+        transform-origin: top
+      }
+
+      100% {
+        opacity: 0;
+        transform: scaleY(1);
+        transform-origin: bottom
+      }
+    }
+
+    .scroll-text {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .18em;
+      color: var(--muted);
+      text-transform: uppercase
+    }
+
+    /* ── SECTION ── */
+    section {
+      padding: 90px 5vw
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--orange);
+      opacity: .9;
+      margin-bottom: 8px
+    }
+
+    .section-title {
+      font-weight: 800;
+      font-size: clamp(26px, 3.5vw, 42px);
+      line-height: 1.08;
+      letter-spacing: -.025em;
+      margin-bottom: 14px
+    }
+
+    .section-sub {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.75;
+      max-width: 560px;
+      margin-bottom: 44px;
+      letter-spacing: .01em
+    }
+
+    .divider {
+      width: 40px;
+      height: 2px;
+      background: var(--orange);
+      border-radius: 2px;
+      margin: 12px 0 26px;
+      position: relative;
+      overflow: hidden
+    }
+
+    .divider::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, .5);
+      animation: dividerShine 3s ease infinite 1s
+    }
+
+    @keyframes dividerShine {
+      0% {
+        left: -100%
+      }
+
+      50% {
+        left: 100%
+      }
+
+      100% {
+        left: 100%
+      }
+    }
+
+    /* ── HERO IMAGE CARDS ── */
+    .hero-img-section {
+      position: relative;
+      padding: 0;
+      margin-top: -1px;
+      background: var(--navy)
+    }
+
+    .hero-images {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      height: 340px
+    }
+
+    .hero-img-item {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer
+    }
+
+    .hero-img-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .6s ease, filter .4s ease;
+      filter: brightness(.65) saturate(.9)
+    }
+
+    .hero-img-item:hover img {
+      transform: scale(1.07);
+      filter: brightness(.8) saturate(1.1)
+    }
+
+    .hero-img-item::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(13, 27, 62, .85) 0%, transparent 60%)
+    }
+
+    .hero-img-label {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      z-index: 2;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: .02em;
+      color: #fff
+    }
+
+    .hero-img-sub {
+      position: absolute;
+      bottom: 4px;
+      left: 18px;
+      z-index: 2;
+      font-size: 11px;
+      color: rgba(255, 255, 255, .55);
+      letter-spacing: .04em
+    }
+
+    /* ── QUICK ACTION CARDS ── */
+    #inicio-rapido {
+      background: var(--navy2);
+      padding: 60px 5vw
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px
+    }
+
+    .quick-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      text-decoration: none;
+      color: var(--text);
+      display: block;
+      transition: transform .25s, border-color .25s, box-shadow .25s;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer
+    }
+
+    .quick-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(247, 148, 29, .07), transparent 60%);
+      opacity: 0;
+      transition: opacity .3s
+    }
+
+    .quick-card:hover::before {
+      opacity: 1
+    }
+
+    .quick-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(247, 148, 29, .38);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, .32)
+    }
+
+    .qc-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(247, 148, 29, .1);
+      border: 1px solid rgba(247, 148, 29, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: var(--orange);
+      transition: background .3s, transform .3s
+    }
+
+    .quick-card:hover .qc-icon {
+      background: rgba(247, 148, 29, .18);
+      transform: scale(1.08)
+    }
+
+    .qc-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+      letter-spacing: .01em
+    }
+
+    .qc-desc {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.55;
+      letter-spacing: .01em
+    }
+
+    .qc-arrow {
+      position: absolute;
+      bottom: 22px;
+      right: 22px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(247, 148, 29, .1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--orange);
+      transition: background .3s, transform .3s
+    }
+
+    .quick-card:hover .qc-arrow {
+      background: var(--orange);
+      color: #fff;
+      transform: translate(2px, -2px)
+    }
+
+    /* ── HISTORIA (sem timeline) ── */
+    #historia {
+      background: var(--navy)
+    }
+
+    .historia-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center
+    }
+
+    .historia-text p {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.8;
+      margin-bottom: 14px;
+      letter-spacing: .01em
+    }
+
+    .historia-img {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: 450px
+    }
+
+    .historia-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(.8) saturate(.95);
+      transition: transform .5s ease
+    }
+
+    .historia-img:hover img {
+      transform: scale(1.04)
+    }
+
+    .historia-img::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(247, 148, 29, .12), transparent)
+    }
+
+    .historia-badge {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(13, 27, 62, .88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      z-index: 2
+    }
+
+    .hb-num {
+      font-weight: 900;
+      font-size: 26px;
+      color: var(--orange);
+      line-height: 1;
+      letter-spacing: -.02em
+    }
+
+    .hb-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-top: 2px
+    }
+
+    .missao-box {
+      background: rgba(247, 148, 29, .06);
+      border: 1px solid rgba(247, 148, 29, .2);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 22px;
+      position: relative;
+      overflow: hidden
+    }
+
+    .missao-box::before {
+      content: '"';
+      position: absolute;
+      top: -10px;
+      left: 14px;
+      font-size: 80px;
+      font-weight: 900;
+      color: rgba(247, 148, 29, .1);
+      line-height: 1;
+      font-family: Georgia, serif
+    }
+
+    .missao-text {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.7;
+      font-style: italic;
+      letter-spacing: .01em;
+      position: relative
+    }
+
+    /* ── TIMELINE PLACEHOLDER ── */
+    #historia-timeline {
+      background: var(--navy2);
+      padding: 90px 5vw
+    }
+
+    .timeline-placeholder {
+      border: 2px dashed rgba(247, 148, 29, .25);
+      border-radius: var(--radius-lg);
+      padding: 60px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .timeline-placeholder::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(247, 148, 29, .04), transparent 70%)
+    }
+
+    .tp-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(247, 148, 29, .08);
+      border: 1px solid rgba(247, 148, 29, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      color: var(--orange)
+    }
+
+    .tp-title {
+      font-weight: 700;
+      font-size: 20px;
+      margin-bottom: 8px;
+      letter-spacing: -.01em
+    }
+
+    .tp-desc {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 400px;
+      margin: 0 auto;
+      letter-spacing: .01em
+    }
+
+    .tp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      background: rgba(247, 148, 29, .08);
+      border: 1px solid rgba(247, 148, 29, .2);
+      border-radius: 40px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--orange);
+      letter-spacing: .08em;
+      text-transform: uppercase
+    }
+
+    /* ── CURSOS ── */
+    #cursos {
+      background: var(--navy)
+    }
+
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px
+    }
+
+    .course-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      cursor: default;
+      transition: transform .25s, border-color .25s, box-shadow .25s;
+      position: relative;
+      overflow: hidden
+    }
+
+    .course-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: linear-gradient(to bottom, rgba(247, 148, 29, .07), transparent);
+      transition: height .35s ease
+    }
+
+    .course-card:hover::before {
+      height: 100%
+    }
+
+    .course-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(247, 148, 29, .4);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .3)
+    }
+
+    .course-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(247, 148, 29, .1);
+      border: 1px solid rgba(247, 148, 29, .18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      color: var(--orange);
+      transition: transform .3s, background .3s
+    }
+
+    .course-card:hover .course-icon {
+      transform: scale(1.1) rotate(-4deg);
+      background: rgba(247, 148, 29, .18)
+    }
+
+    .course-name {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 7px;
+      letter-spacing: .01em
+    }
+
+    .course-desc {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+      letter-spacing: .01em
+    }
+
+    .course-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(247, 148, 29, .08);
+      color: var(--orange);
+      border: 1px solid rgba(247, 148, 29, .22);
+      letter-spacing: .03em
+    }
+
+    .eixo-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px
+    }
+
+    .eixo-tag {
+      background: rgba(247, 148, 29, .07);
+      border: 1px solid rgba(247, 148, 29, .22);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .03em;
+      color: var(--text);
+      transition: background .2s, border-color .2s, transform .2s, color .2s;
+      cursor: default
+    }
+
+    .eixo-tag:hover {
+      background: rgba(247, 148, 29, .16);
+      border-color: rgba(247, 148, 29, .4);
+      transform: translateY(-2px);
+      color: var(--orange)
+    }
+
+    /* ── CURSOS IMAGE ── */
+    .cursos-img-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 48px
+    }
+
+    .cursos-img-item {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: 220px;
+      position: relative
+    }
+
+    .cursos-img-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(.7);
+      transition: transform .5s, filter .4s
+    }
+
+    .cursos-img-item:hover img {
+      transform: scale(1.06);
+      filter: brightness(.85)
+    }
+
+    .cursos-img-item::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(13, 27, 62, .7), transparent 50%)
+    }
+
+    .cursos-img-caption {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 2;
+      font-weight: 600;
+      font-size: 13px
+    }
+
+    /* ── HORARIOS ── */
+    #horarios {
+      background: var(--navy2)
+    }
+
+    .hours-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px
+    }
+
+    .hour-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, box-shadow .25s
+    }
+
+    .hour-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--orange)
+    }
+
+    .hour-card::after {
+      content: '';
+      position: absolute;
+      bottom: -30px;
+      right: -30px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(247, 148, 29, .04);
+      transition: transform .4s
+    }
+
+    .hour-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .25)
+    }
+
+    .hour-card:hover::after {
+      transform: scale(2)
+    }
+
+    .hour-period {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 10px
+    }
+
+    .hour-time {
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -.02em;
+      margin-bottom: 6px;
+      line-height: 1
+    }
+
+    .hour-break {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: .02em
+    }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      background: rgba(247, 148, 29, .06);
+      border: 1px solid rgba(247, 148, 29, .17);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 12px;
+      transition: border-color .2s, background .2s
+    }
+
+    .info-box:hover {
+      border-color: rgba(247, 148, 29, .3);
+      background: rgba(247, 148, 29, .09)
+    }
+
+    .info-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--orange);
+      flex-shrink: 0;
+      margin-top: 2px
+    }
+
+    .info-text {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.65;
+      letter-spacing: .01em
+    }
+
+    .info-text strong {
+      color: var(--text);
+      font-weight: 600
+    }
+
+    /* ── FREQUENCIA ── */
+    #frequencia {
+      background: var(--navy)
+    }
+
+    .freq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px
+    }
+
+    .freq-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      transition: border-color .3s, transform .3s
+    }
+
+    .freq-box:hover {
+      border-color: rgba(247, 148, 29, .3);
+      transform: translateY(-3px)
+    }
+
+    .freq-big {
+      font-weight: 900;
+      font-size: 64px;
+      color: var(--orange);
+      line-height: 1;
+      margin-bottom: 8px;
+      letter-spacing: -.03em
+    }
+
+    .freq-label {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 18px;
+      letter-spacing: .01em
+    }
+
+    .freq-bar-wrap {
+      background: rgba(255, 255, 255, .05);
+      border-radius: 8px;
+      height: 6px;
+      overflow: hidden
+    }
+
+    .freq-bar {
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, var(--orange), var(--orange-light));
+      width: 0;
+      transition: width 1.8s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .freq-bar.animated {
+      width: 75%
+    }
+
+    .c-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .c-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: .01em
+    }
+
+    .c-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--orange);
+      flex-shrink: 0
+    }
+
+    .box-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: .01em;
+      color: var(--orange)
+    }
+
+    .comp-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .comp-pill {
+      background: rgba(247, 148, 29, .08);
+      border: 1px solid rgba(247, 148, 29, .22);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .03em;
+      transition: background .2s, transform .2s
+    }
+
+    .comp-pill:hover {
+      background: rgba(247, 148, 29, .16);
+      transform: translateY(-2px)
+    }
+
+    /* ── AVALIACAO ── */
+    #avaliacao {
+      background: var(--navy2)
+    }
+
+    .eval-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 32px
+    }
+
+    .eval-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      transition: transform .25s, border-color .25s, box-shadow .25s;
+      position: relative;
+      overflow: hidden
+    }
+
+    .eval-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(247, 148, 29, .35);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .3)
+    }
+
+    .eval-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px
+    }
+
+    .eval-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .3s
+    }
+
+    .eval-card:hover .eval-icon {
+      transform: scale(1.1) rotate(-5deg)
+    }
+
+    .eval-icon.diag {
+      background: rgba(59, 130, 246, .1);
+      color: #7ab3e8
+    }
+
+    .eval-icon.form {
+      background: rgba(16, 185, 129, .1);
+      color: #4ade80
+    }
+
+    .eval-icon.soma {
+      background: rgba(245, 158, 11, .1);
+      color: var(--orange-light)
+    }
+
+    .eval-card-name {
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: .01em
+    }
+
+    .eval-card-func {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: .1em
+    }
+
+    .eval-card-text {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.6;
+      letter-spacing: .01em
+    }
+
+    .mentions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px
+    }
+
+    .mention-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+      transition: transform .25s, border-color .25s
+    }
+
+    .mention-pill:hover {
+      transform: translateY(-3px);
+      border-color: rgba(247, 148, 29, .3)
+    }
+
+    .mention-code {
+      font-weight: 900;
+      font-size: 24px;
+      letter-spacing: -.01em;
+      line-height: 1
+    }
+
+    .mention-name {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: .03em
+    }
+
+    .mention-pill.green .mention-code {
+      color: #4ade80
+    }
+
+    .mention-pill.red .mention-code {
+      color: #f87171
+    }
+
+    /* ── CONDUTA ── */
+    #conduta {
+      background: var(--navy)
+    }
+
+    .tabs {
+      display: flex;
+      gap: 3px;
+      background: rgba(255, 255, 255, .04);
+      border-radius: 11px;
+      padding: 4px;
+      margin-bottom: 24px;
+      width: fit-content;
+      flex-wrap: wrap
+    }
+
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Raleway', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: .2s;
+      min-height: 44px;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .tab-btn.active {
+      background: var(--orange);
+      color: #fff
+    }
+
+    .tab-content {
+      display: none
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: tabIn .3s ease
+    }
+
+    @keyframes tabIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .accordion-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+      overflow: hidden;
+      transition: border-color .2s
+    }
+
+    .accordion-item:hover,
+    .accordion-item.open {
+      border-color: rgba(247, 148, 29, .3)
+    }
+
+    .accordion-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      cursor: pointer;
+      background: var(--card);
+      transition: background .2s;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 52px
+    }
+
+    .accordion-head:hover {
+      background: rgba(247, 148, 29, .07)
+    }
+
+    .accordion-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .acc-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--orange);
+      flex-shrink: 0
+    }
+
+    .accordion-title {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: .02em
+    }
+
+    .accordion-arrow {
+      color: var(--orange);
+      transition: transform .3s;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0
+    }
+
+    .accordion-item.open .accordion-arrow {
+      transform: rotate(180deg)
+    }
+
+    .accordion-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .35s ease
+    }
+
+    .accordion-body-inner {
+      padding: 14px 18px 18px;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.7;
+      border-top: 1px solid var(--border);
+      letter-spacing: .01em
+    }
+
+    /* ── SANCOES ── */
+    .sanctions-steps {
+      display: flex;
+      gap: 0;
+      position: relative;
+      margin: 26px 0
+    }
+
+    .sanctions-steps::before {
+      content: '';
+      position: absolute;
+      top: 19px;
+      left: 20px;
+      right: 20px;
+      height: 1.5px;
+      background: linear-gradient(90deg, var(--orange), rgba(247, 148, 29, .12));
+      z-index: 0
+    }
+
+    .sanction-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      z-index: 1
+    }
+
+    .sanction-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--orange);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 11px;
+      letter-spacing: -.01em;
+      transition: transform .3s, box-shadow .3s
+    }
+
+    .sanction-step:hover .sanction-num {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 6px rgba(247, 148, 29, .15)
+    }
+
+    .sanction-step:nth-child(2) .sanction-num {
+      background: var(--navy3);
+      border: 1.5px solid var(--orange)
+    }
+
+    .sanction-step:nth-child(3) .sanction-num {
+      background: #a82519
+    }
+
+    .sanction-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      letter-spacing: .01em
+    }
+
+    .sanction-text {
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 110px;
+      letter-spacing: .01em
+    }
+
+    /* ── MAPA ── */
+    #unidades {
+      background: var(--navy2)
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 295px 1fr;
+      gap: 20px;
+      align-items: start
+    }
+
+    #map {
+      height: 480px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      overflow: hidden
+    }
+
+    .units-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 4px
+    }
+
+    .units-list::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .units-list::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    .units-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    .unit-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .2s;
+      min-height: 52px;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .unit-item:hover,
+    .unit-item.active {
+      border-color: var(--orange);
+      background: rgba(247, 148, 29, .07)
+    }
+
+    .unit-item:hover {
+      transform: translateX(3px)
+    }
+
+    .unit-item-name {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 2px;
+      letter-spacing: .01em
+    }
+
+    .unit-item-addr {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.4
+    }
+
+    .unit-item-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(247, 148, 29, .1);
+      color: var(--orange);
+      margin-top: 5px;
+      border: 1px solid rgba(247, 148, 29, .18);
+      letter-spacing: .06em;
+      text-transform: uppercase
+    }
+
+    /* ── SERVICOS ── */
+    #servicos {
+      background: var(--navy)
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px
+    }
+
+    .service-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, border-color .25s, box-shadow .25s
+    }
+
+    .service-card::after {
+      content: '';
+      position: absolute;
+      bottom: -40px;
+      right: -40px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(247, 148, 29, .04);
+      transition: transform .5s
+    }
+
+    .service-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(247, 148, 29, .3);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .3)
+    }
+
+    .service-card:hover::after {
+      transform: scale(2)
+    }
+
+    .service-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(247, 148, 29, .1);
+      border: 1px solid rgba(247, 148, 29, .18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      color: var(--orange);
+      transition: transform .3s, background .3s
+    }
+
+    .service-card:hover .service-icon {
+      transform: scale(1.1) rotate(-5deg);
+      background: rgba(247, 148, 29, .18)
+    }
+
+    .service-title {
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 8px;
+      letter-spacing: -.01em
+    }
+
+    .service-text {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 18px;
+      letter-spacing: .01em
+    }
+
+    .service-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px
+    }
+
+    .service-list li {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.5;
+      letter-spacing: .01em
+    }
+
+    .service-list li::before {
+      content: '→';
+      color: var(--orange);
+      flex-shrink: 0;
+      font-weight: 400;
+      transition: transform .2s
+    }
+
+    .service-list li:hover::before {
+      transform: translateX(3px)
+    }
+
+    /* ── CTA STRIP ── */
+    .cta-strip {
+      background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+      padding: 60px 5vw;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .cta-strip::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1px);
+      background-size: 28px 28px
+    }
+
+    .cta-strip-title {
+      font-weight: 800;
+      font-size: clamp(22px, 3vw, 34px);
+      color: #fff;
+      margin-bottom: 10px;
+      letter-spacing: -.02em;
+      position: relative
+    }
+
+    .cta-strip-sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, .75);
+      margin-bottom: 24px;
+      position: relative;
+      font-weight: 300
+    }
+
+    .cta-strip-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: relative
+    }
+
+    .btn-white {
+      background: #fff;
+      color: var(--orange);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 12px 24px;
+      border-radius: 40px;
+      text-decoration: none;
+      transition: transform .2s, box-shadow .2s;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .btn-white:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .2)
+    }
+
+    .btn-outline-white {
+      background: transparent;
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 12px 24px;
+      border-radius: 40px;
+      text-decoration: none;
+      border: 2px solid rgba(255, 255, 255, .4);
+      transition: border-color .2s, background .2s, transform .2s;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .btn-outline-white:hover {
+      border-color: #fff;
+      background: rgba(255, 255, 255, .1);
+      transform: translateY(-2px)
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--navy2);
+      border-top: 1px solid var(--border);
+      padding: 40px 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px
+    }
+
+    .footer-logo {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--text);
+      letter-spacing: .03em
+    }
+
+    .footer-logo span {
+      color: var(--orange)
+    }
+
+    .footer-text {
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+      letter-spacing: .02em
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 14px
+    }
+
+    .footer-links a {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s;
+      letter-spacing: .02em
+    }
+
+    .footer-links a:hover {
+      color: var(--orange)
+    }
+
+    .footer-divider {
+      width: 1px;
+      height: 30px;
+      background: var(--border)
+    }
+
+    /* ── LEAFLET ── */
+    .leaflet-popup-content-wrapper {
+      background: var(--card) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-radius: 12px !important;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .4) !important
+    }
+
+    .leaflet-popup-tip {
+      background: var(--card) !important
+    }
+
+    .leaflet-popup-content {
+      font-family: 'Raleway', sans-serif;
+      font-size: 13px;
+      color: var(--text)
+    }
+
+    .popup-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--orange);
+      margin-bottom: 3px
+    }
+
+    .popup-addr {
+      font-size: 12px;
+      font-weight: 300;
+      color: rgba(240, 236, 223, .55)
+    }
+
+    .popup-phone {
+      font-size: 12px;
+      font-weight: 300;
+      color: rgba(240, 236, 223, .55);
+      margin-top: 2px
+    }
+
+    /* ── REVEAL ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .75s cubic-bezier(.4, 0, .2, 1), transform .75s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: none
+    }
+
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-28px);
+      transition: opacity .75s cubic-bezier(.4, 0, .2, 1), transform .75s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .reveal-left.visible {
+      opacity: 1;
+      transform: none
+    }
+
+    .reveal-right {
+      opacity: 0;
+      transform: translateX(28px);
+      transition: opacity .75s cubic-bezier(.4, 0, .2, 1), transform .75s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .reveal-right.visible {
+      opacity: 1;
+      transform: none
+    }
+
+    /* ── BACK TO TOP ── */
+    .back-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(247, 148, 29, .4);
+      transition: transform .25s, opacity .25s, box-shadow .25s;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 800
+    }
+
+    .back-top.show {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .back-top:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 28px rgba(247, 148, 29, .5)
+    }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:1024px) {
+      .eval-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .historia-content {
+        grid-template-columns: 1fr
+      }
+
+      .historia-img {
+        height: 280px
+      }
+    }
+
+    @media(max-width:900px) {
+      .map-layout {
+        grid-template-columns: 1fr
+      }
+
+      #map {
+        height: 320px
+      }
+
+      .units-list {
+        max-height: none
+      }
+
+      .services-grid {
+        grid-template-columns: 1fr
+      }
+
+      .freq-grid {
+        grid-template-columns: 1fr
+      }
+
+      .cursos-img-row {
+        grid-template-columns: 1fr
+      }
+
+      .hero-images {
+        grid-template-columns: 1fr 1fr;
+        height: 280px
+      }
+
+      .hero-img-item:last-child {
+        display: none
+      }
+    }
+
+    @media(max-width:640px) {
+      .nav-links {
+        display: none
+      }
+
+      .hamburger {
+        display: flex
+      }
+
+      .nav-cta {
+        display: none
+      }
+
+      section {
+        padding: 68px 5vw
+      }
+
+      #historia-timeline {
+        padding: 68px 5vw
+      }
+
+      #inicio-rapido {
+        padding: 48px 5vw
+      }
+
+      .eval-grid {
+        grid-template-columns: 1fr
+      }
+
+      .mentions-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .sanctions-steps {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px
+      }
+
+      .sanctions-steps::before {
+        display: none
+      }
+
+      .hero-stats {
+        gap: 20px
+      }
+
+      nav {
+        padding: 0 4vw
+      }
+
+      .hero-ring,
+      .hero-ring2,
+      .hero-ring3 {
+        display: none
+      }
+
+      .freq-big {
+        font-size: 52px
+      }
+
+      .courses-grid {
+        grid-template-columns: 1fr
+      }
+
+      .hours-cards {
+        grid-template-columns: 1fr
+      }
+
+      .tabs {
+        width: 100%
+      }
+
+      .tab-btn {
+        flex: 1;
+        text-align: center;
+        padding: 9px 10px
+      }
+
+      .hero-images {
+        height: 200px
+      }
+
+      .cta-strip {
+        padding: 48px 5vw
+      }
+    }
+
+    @media(max-width:400px) {
+      .hero-title {
+        font-size: 28px
+      }
+
+      .section-title {
+        font-size: 23px
+      }
+
+      .freq-big {
+        font-size: 44px
+      }
+
+      .hero-stats {
+        gap: 14px
+      }
+
+      .stat-num {
+        font-size: 22px
+      }
+
+      .hero-sub {
+        font-size: 14px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="site-layout">
+    <div class="site-container">
+      <!-- LOADER -->
+      <div id="loader">
+        <div class="loader-logo">SENAC</div>
+        <div class="loader-bar">
+          <div class="loader-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- BACK TO TOP -->
+      <button class="back-top" id="backTop" onclick="scrollToTop()" aria-label="Voltar ao topo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15" />
+        </svg>
+      </button>
+
+      <!-- BOTÃO FLUTUANTE EMERGÊNCIA -->
+      <div class="fire-fab" id="fireFab" onclick="window.location.href='/ligue193.html'" aria-label="Em caso de incêndio!">
+        <div class="fire-fab-btn"><span class="fire-fab-icon">🔥</span></div>
+        <div class="fire-fab-label">EM CASO DE INCÊNDIO,<br>TOQUE AQUI!</div>
+      </div>
+
+      <div class="fire-modal-overlay" id="fireModalOverlay" onclick="if(event.target===this) closeFireModal()">
+        <div class="fire-modal">
+          <div class="fire-modal-head">
+            <span class="fire-fab-icon">🔥</span>
+            <h3>🚨 Procedimento Imediato</h3>
+            <button class="fire-modal-close" onclick="closeFireModal()">✕</button>
+          </div>
+          <div class="fire-modal-body">
+            <ol>
+              <li>Acione o <b>alarme de incêndio</b>.</li>
+              <li>Ligue imediatamente para <b>193</b>.</li>
+              <li>Abandone o prédio pela <b>rota de fuga</b>.</li>
+              <li>Não utilize <b>elevadores</b>.</li>
+              <li>Dirija-se ao <b>ponto de encontro</b>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE MENU -->
+    <div class="mobile-menu" id="mobileMenu">
+      <button class="mobile-close" onclick="toggleMenu()">&#x00D7;</button>
+      <a href="#cursos" onclick="toggleMenu()">Cursos</a>
+      <a href="#horarios" onclick="toggleMenu()">Horários</a>
+      <a href="#frequencia" onclick="toggleMenu()">Frequência</a>
+      <a href="#avaliacao" onclick="toggleMenu()">Avaliação</a>
+      <a href="#conduta" onclick="toggleMenu()">Conduta</a>
+      <a href="#unidades" onclick="toggleMenu()">Unidades</a>
+      <a href="#servicos" onclick="toggleMenu()">Serviços</a>
+    </div>
+
+    <!-- NAV -->
+    <nav id="mainNav">
+      <a href="#" class="nav-logo">
+        <img src="/senac_logo_branco.png" style="width:80px; padding: 2px;" alt="Logo SENAC">
+      </a>
+      <div class="nav-links">
+        <a href="#cursos">Cursos</a>
+        <a href="#horarios">Horários</a>
+        <a href="#frequencia">Frequência</a>
+        <a href="#avaliacao">Avaliação</a>
+        <a href="#conduta">Conduta</a>
+        <a href="#unidades">Unidades</a>
+        <a href="#servicos">Serviços</a>
+        <a href="/MANUAL_DO_ALUNO.pdf" target="_blank">Manual do Aluno PDF</a>
+      </div>
+      <div class="nav-links">
+        <button class="btn" href="https://wa.me/559836531601" target="_blank">Recepção SENAC</button>
+      </div>
+    </nav>
+    <div class="nav-trigger" id="navTrigger" onclick="toggleNav()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </div>
+
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <div class="hero-bg"></div>
+      <div class="hero-dots"></div>
+      <div class="hero-ring"></div>
+      <div class="hero-ring2"></div>
+      <div class="hero-ring3"></div>
+      <div class="hero-content">
+        <div class="hero-badge">
+          <div class="badge-dot"></div>
+          <span>Manual do Aluno &middot; 4ª Edição 2025</span>
+        </div>
+        <h1 class="hero-title">Bem-vindo ao<br><em>SENAC Maranhão</em></h1>
+        <p class="hero-sub">Tudo que você precisa saber para iniciar sua jornada na melhor escola de educação
+          profissional do Estado. Conheça nossa história, regras e serviços.</p>
+        <div class="hero-btns">
+          <a href="#cursos" class="btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            </svg>
+            Ver Cursos
+          </a>
+          <a href="#unidades" class="btn-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Nossas Unidades
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item"><span class="stat-num" data-target="1947">1947</span><span class="stat-label">Fundação
+              no MA</span></div>
+          <div class="stat-item"><span class="stat-num" data-target="9">9</span><span class="stat-label">Eixos
+              Tecnológicos</span></div>
+          <div class="stat-item"><span class="stat-num">9+</span><span class="stat-label">Unidades no Estado</span>
+          </div>
+          <div class="stat-item"><span class="stat-num">75%</span><span class="stat-label">Freq. mínima</span></div>
+        </div>
+      </div>
+      <div class="scroll-indicator">
+        <div class="scroll-line"></div>
+        <span class="scroll-text">Explorar</span>
+      </div>
+    </section>
+
+    <!-- HERO IMAGES STRIP -->
+    <div class="hero-img-section">
+      <div class="hero-images">
+        <div class="hero-img-item" onclick="document.querySelector('#cursos').scrollIntoView({behavior:'smooth'})">
+          <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=800&q=80" alt="Educação profissional"
+            loading="lazy">
+          <div class="hero-img-label">Formação Profissional</div>
+        </div>
+        <div class="hero-img-item" onclick="document.querySelector('#servicos').scrollIntoView({behavior:'smooth'})">
+          <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80" alt="Gastronomia"
+            loading="lazy">
+          <div class="hero-img-label">Restaurante Escola</div>
+        </div>
+        <div class="hero-img-item" onclick="document.querySelector('#historia').scrollIntoView({behavior:'smooth'})">
+          <img src="https://ma.senac.br/wp-content/uploads/2021/10/RE-fachada-768x1024.jpeg" alt="História"
+            loading="lazy">
+          <div class="hero-img-label">Nossa Trajetória</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACESSO RÁPIDO -->
+    <section id="inicio-rapido">
+      <div class="reveal" style="margin-bottom:32px">
+        <p class="section-label">Acesso Rápido</p>
+        <h2 class="section-title">O que você precisa saber</h2>
+        <div class="divider"></div>
+        <p class="section-sub">As informações mais importantes reunidas para facilitar sua vida como aluno do SENAC
+          Maranhão.</p>
+      </div>
+      <div class="quick-grid reveal">
+        <a class="quick-card" href="#horarios">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <div class="qc-title">Horários das Aulas</div>
+          <div class="qc-desc">Matutino 8h–12h · Vespertino 14h–18h · Noturno 19h–22h</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+        <a class="quick-card" href="#frequencia">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4" />
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+            </svg>
+          </div>
+          <div class="qc-title">Frequência Mínima</div>
+          <div class="qc-desc">Você precisa de 75% de presença para ser aprovado. Saiba como justificar faltas.</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+        <a class="quick-card" href="#avaliacao">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <div class="qc-title">Como Serei Avaliado</div>
+          <div class="qc-desc">Avaliação diagnóstica, formativa e somativa. Menções: AE, A, AP, NA.</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+        <a class="quick-card" href="#conduta">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <div class="qc-title">Direitos e Deveres</div>
+          <div class="qc-desc">Conheça as normas de conduta, o que é permitido e o processo disciplinar.</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+        <a class="quick-card" href="#servicos">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+            </svg>
+          </div>
+          <div class="qc-title">Serviços ao Aluno</div>
+          <div class="qc-desc">Biblioteca, Banco de Oportunidades, Restaurante Escola e Projeto Integrador.</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+        <a class="quick-card" href="#unidades">
+          <div class="qc-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </div>
+          <div class="qc-title">Onde Estamos</div>
+          <div class="qc-desc">9 unidades pelo Maranhão — de São Luís a Balsas. Encontre a mais perto de você.</div>
+          <div class="qc-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- HISTÓRIA -->
+    <section id="historia">
+      <div class="historia-content">
+        <div class="reveal-left">
+          <p class="section-label">Desde 1946</p>
+          <h2 class="section-title">Nossa História</h2>
+          <div class="divider"></div>
+          <div class="historia-text">
+            <p>O SENAC foi criado pelo <strong>Decreto-Lei nº 8.621 em 10 de janeiro de 1946</strong>, com o objetivo
+              de
+              valorizar o trabalhador e promover qualificação profissional nas diversas áreas do conhecimento.</p>
+            <p>No <strong>Maranhão, o SENAC chegou em 24 de julho de 1947</strong>, inicialmente como Delegacia. Em
+              1953, com o reconhecimento da Federação do Comércio, tornou-se Administração Regional.</p>
+            <p>Ao longo dos anos, a instituição expandiu sua atuação com programas inovadores como a
+              <strong>Universidade do Ar</strong> (transmissão radiofônica de cursos) e o <strong>Senac Móvel</strong>
+              (carretas-escola levando formação ao interior).
+            </p>
+            <p>Em 2021, o SENAC celebrou <strong>75 anos de excelência</strong> em educação profissional, reafirmando
+              seu compromisso com a empregabilidade do trabalhador maranhense.</p>
+          </div>
+          <div class="missao-box" style="margin-top:22px">
+            <div class="missao-text">"Educar para o trabalho em atividades do comércio de bens, serviços e turismo."
+            </div>
+            <div
+              style="font-size:11px;font-weight:600;color:var(--orange);letter-spacing:.1em;text-transform:uppercase;margin-top:8px">
+              Missão — SENAC Maranhão</div>
+          </div>
+        </div>
+        <div class="reveal-right">
+          <div class="historia-img">
+            <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=800&q=80"
+              alt="Educação profissional SENAC" loading="lazy">
+            <div class="historia-badge">
+              <div class="hb-num">78</div>
+              <div class="hb-label">Anos no Maranhão</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CURSOS -->
+    <section id="cursos">
+      <div class="reveal">
+        <p class="section-label">Formação Profissional</p>
+        <h2 class="section-title">Tipos de Cursos</h2>
+        <div class="divider"></div>
+        <p class="section-sub">O SENAC oferece diferentes modalidades de ensino para atender a todos os perfis de
+          estudantes e profissionais.</p>
+      </div>
+      <div class="cursos-img-row reveal">
+        <div class="cursos-img-item">
+          <img src="https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&q=80"
+            alt="Alunos em sala de aula" loading="lazy">
+          <div class="cursos-img-caption">Qualificação e Técnicos</div>
+        </div>
+        <div class="cursos-img-item">
+          <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&q=80" alt="Treinamento profissional"
+            loading="lazy">
+          <div class="cursos-img-caption">Programas Práticos</div>
+        </div>
+      </div>
+      <div class="courses-grid reveal">
+        <div class="course-card">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
+            </svg>
+          </div>
+          <div class="course-name">Qualificação Profissional</div>
+          <div class="course-desc">Para quem busca desenvolver competências para exercer uma ocupação definida no
+            mercado de trabalho.</div>
+          <span class="course-tag">Ex: Cabeleireiro, Barista, Garçom</span>
+        </div>
+        <div class="course-card">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 00-3-3.87" />
+              <path d="M16 3.13a4 4 0 010 7.75" />
+            </svg>
+          </div>
+          <div class="course-name">Aprendizagem</div>
+          <div class="course-desc">Destinado a jovens de 14 a 24 anos e pessoas com deficiência. Formação
+            técnico-profissional.</div>
+          <span class="course-tag">Ex: Aprendizagem em Serv. Adm., Vendas</span>
+        </div>
+        <div class="course-card">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+              <polyline points="17 6 23 6 23 12" />
+            </svg>
+          </div>
+          <div class="course-name">Aperfeiçoamento</div>
+          <div class="course-desc">Para quem já atua e deseja aprimorar sua atuação profissional ou atualizar seus
+            saberes.</div>
+          <span class="course-tag">Ex: Marketing Digital, Design Gráfico</span>
+        </div>
+        <div class="course-card">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="7" r="3" />
+              <path d="M3 20c0-3 2.7-5 6-5s6 2 6 5" />
+              <circle cx="17" cy="9" r="2.5" />
+              <path d="M20.5 21c0-2.5-2-4-3.5-4" />
+            </svg>
+          </div>
+          <div class="course-name">Programas Socioprofissionais</div>
+          <div class="course-desc">Voltados para a geração de renda de forma autônoma, incentivando o
+            empreendedorismo.
+          </div>
+          <span class="course-tag">Ex: Culinária Regional, Artesanato</span>
+        </div>
+        <div class="course-card">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+            </svg>
+          </div>
+          <div class="course-name">Programas Instrumentais</div>
+          <div class="course-desc">Suprem carências da educação básica ou agregam conhecimentos essenciais para o
+            exercício profissional.</div>
+          <span class="course-tag">Ex: Excel Avançado, Primeiros Socorros</span>
+        </div>
+        <div class="course-card" style="border-color:rgba(247,148,29,.38)">
+          <div class="course-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="6" />
+              <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
+            </svg>
+          </div>
+          <div class="course-name">Habilitação Técnica de Nível Médio</div>
+          <div class="course-desc">Desenvolve competências profissionais para o exercício de uma profissão técnica.
+            Carga mínima de 800h.</div>
+          <span class="course-tag">Ex: Técnico em Logística, Estética</span>
+        </div>
+      </div>
+      <div class="reveal" style="margin-top:40px">
+        <p class="section-label">Eixos Tecnológicos</p>
+        <div class="eixo-wrap" style="margin-top:14px">
+          <span class="eixo-tag">Ambiente e Saúde</span>
+          <span class="eixo-tag">Gestão e Negócios</span>
+          <span class="eixo-tag">Turismo, Hosp. e Lazer</span>
+          <span class="eixo-tag">Desenv. Educacional e Social</span>
+          <span class="eixo-tag">Infraestrutura</span>
+          <span class="eixo-tag">Produção Cultural e Design</span>
+          <span class="eixo-tag">Produção Alimentícia</span>
+          <span class="eixo-tag">Segurança</span>
+          <span class="eixo-tag">Informação e Comunicação</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HORÁRIOS -->
+    <section id="horarios">
+      <div class="reveal">
+        <p class="section-label">Funcionamento</p>
+        <h2 class="section-title">Horários das Aulas</h2>
+        <div class="divider"></div>
+        <p class="section-sub">Confira os horários de cada turno e as regras de pontualidade.</p>
+      </div>
+      <div class="hours-cards reveal">
+        <div class="hour-card">
+          <div class="hour-period">Matutino</div>
+          <div class="hour-time">8h – 12h</div>
+          <div class="hour-break">Intervalo: 20 minutos</div>
+        </div>
+        <div class="hour-card">
+          <div class="hour-period">Vespertino</div>
+          <div class="hour-time">14h – 18h</div>
+          <div class="hour-break">Intervalo: 20 minutos</div>
+        </div>
+        <div class="hour-card">
+          <div class="hour-period">Noturno</div>
+          <div class="hour-time">19h – 22h</div>
+          <div class="hour-break">Intervalo: 15 minutos</div>
+        </div>
+      </div>
+      <div class="reveal">
+        <div class="info-box">
+          <div class="info-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <div class="info-text"><strong>Tolerância de entrada:</strong> Os alunos têm até <strong>15 minutos</strong>
+            após o horário de início para entrar em sala de aula.</div>
+        </div>
+        <div class="info-box">
+          <div class="info-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" />
+              <rect x="8" y="2" width="8" height="4" rx="1" />
+              <line x1="9" y1="12" x2="15" y2="12" />
+              <line x1="9" y1="16" x2="12" y2="16" />
+            </svg>
+          </div>
+          <div class="info-text"><strong>Carga horária:</strong> A frequência mínima exigida é de
+            <strong>75%</strong>,
+            sendo o limite máximo de faltas de <strong>25%</strong> da carga horária total do curso.
+          </div>
+        </div>
+        <div class="info-box">
+          <div class="info-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+            </svg>
+          </div>
+          <div class="info-text"><strong>Não é permitido:</strong> Circular nos corredores durante as aulas, usar
+            celular sem autorização do instrutor, ou permanecer em sala no horário de intervalo.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FREQUÊNCIA -->
+    <section id="frequencia">
+      <div class="reveal">
+        <p class="section-label">Presença e Faltas</p>
+        <h2 class="section-title">Frequência</h2>
+        <div class="divider"></div>
+        <p class="section-sub">Entenda como funciona o controle de presença e o que fazer quando precisar faltar.</p>
+      </div>
+      <div class="freq-grid reveal">
+        <div class="freq-box">
+          <div class="freq-big">75%</div>
+          <div class="freq-label">Frequência mínima obrigatória em toda a carga horária para ser aprovado no curso.
+          </div>
+          <div class="freq-bar-wrap">
+            <div class="freq-bar" id="freqBar"></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;font-weight:400;letter-spacing:.03em">Máximo de
+            25% de faltas permitidas</div>
+        </div>
+        <div class="freq-box">
+          <div class="freq-big" style="font-size:36px;color:var(--orange-light);letter-spacing:-.01em">Justificativas
+          </div>
+          <div class="freq-label">Você pode justificar ausências em casos específicos (até 35% das aulas):</div>
+          <ul class="c-list">
+            <li><span class="c-dot"></span>Doença (com comprovação médica)</li>
+            <li><span class="c-dot"></span>Motivo de trabalho (documento do empregador)</li>
+            <li><span class="c-dot"></span>Questões judiciais (com comprovação)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal" style="margin-top:24px">
+        <div class="freq-box" style="background:var(--card);border:1px solid var(--border)">
+          <div class="box-title">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            Medidas Compensatórias
+          </div>
+          <div
+            style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:14px;font-weight:300;letter-spacing:.01em">
+            São ações educativas para suprir a ausência do aluno sem comprometer a construção das competências.
+            Exemplos:</div>
+          <div class="comp-pills">
+            <span class="comp-pill">Atividade Prática</span>
+            <span class="comp-pill">Aula Individual</span>
+            <span class="comp-pill">Avaliação de 2ª Chamada</span>
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="margin-top:22px">
+        <div class="info-box" style="border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.05)">
+          <div class="info-icon" style="color:#fbbf24">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="4" width="22" height="16" rx="2" />
+              <line x1="1" y1="10" x2="23" y2="10" />
+            </svg>
+          </div>
+          <div class="info-text"><strong>Devolução de taxas:</strong> Somente há possibilidade de reembolso de taxa ou
+            parcelas pagas <strong>até 24h antes do início do curso</strong>, mediante requerimento junto à
+            Coordenação
+            de Curso.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AVALIAÇÃO -->
+    <section id="avaliacao">
+      <div class="reveal">
+        <p class="section-label">Como Somos Avaliados</p>
+        <h2 class="section-title">Sistema de Avaliação</h2>
+        <div class="divider"></div>
+        <p class="section-sub">"A avaliação deve ser simples e focada no aluno, de forma que todos os envolvidos
+          compreendam e tenham clareza do processo."</p>
+      </div>
+      <div class="eval-grid reveal">
+        <div class="eval-card">
+          <div class="eval-card-head">
+            <div class="eval-icon diag">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+            <div>
+              <div class="eval-card-name">Diagnóstica</div>
+              <div class="eval-card-func">Investigar</div>
+            </div>
+          </div>
+          <div class="eval-card-text">Investiga as aprendizagens prévias dos alunos, levanta o conhecimento de mundo e
+            explora possibilidades de organização para o estudo.</div>
+        </div>
+        <div class="eval-card">
+          <div class="eval-card-head">
+            <div class="eval-icon form">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+              </svg>
+            </div>
+            <div>
+              <div class="eval-card-name">Formativa</div>
+              <div class="eval-card-func">Replanejar e Recuperar</div>
+            </div>
+          </div>
+          <div class="eval-card-text">Elabora situações avaliativas baseadas nos indicadores de competência e
+            replaneja
+            para alunos com desempenho abaixo do esperado.</div>
+        </div>
+        <div class="eval-card">
+          <div class="eval-card-head">
+            <div class="eval-icon soma">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div>
+              <div class="eval-card-name">Somativa</div>
+              <div class="eval-card-func">Atestar e Certificar</div>
+            </div>
+          </div>
+          <div class="eval-card-text">Prepara atividades para atestar o desenvolvimento da competência e certifica o
+            aprendizado ao final do processo.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- CONDUTA -->
+    <section id="conduta">
+      <div class="reveal">
+        <p class="section-label">Regras e Normas</p>
+        <h2 class="section-title">Direitos, Deveres e Conduta</h2>
+        <div class="divider"></div>
+        <p class="section-sub">Conheça seus direitos e responsabilidades como aluno do SENAC Maranhão.</p>
+      </div>
+      <div class="reveal">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('direitos')">Direitos</button>
+          <button class="tab-btn" onclick="switchTab('deveres')">Deveres</button>
+          <button class="tab-btn" onclick="switchTab('sancoes')">Sanções</button>
+        </div>
+
+        <!-- DIREITOS -->
+        <div class="tab-content active" id="tab-direitos">
+          <div class="accordion-item open">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg></span>
+                <span class="accordion-title">Serviços e Atendimento</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body" style="max-height:200px">
+              <div class="accordion-body-inner">Você tem direito a receber os serviços de acordo com o contrato
+                firmado
+                com o SENAC/MA, sendo tratado com respeito e atenção por todos os colaboradores e instrutores da
+                instituição.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg></span>
+                <span class="accordion-title">Informações sobre Avaliações</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Receba no início do curso a ficha técnica e explicação sobre a
+                metodologia de ensino, critérios de avaliação e seus períodos. Você tem o direito de tomar
+                conhecimento
+                do resultado das avaliações até o último dia de cada unidade curricular.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+                  </svg></span>
+                <span class="accordion-title">Acesso à Biblioteca</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Ter acesso, nos horários de funcionamento, à Biblioteca ou Salas de
+                Leitura nos Centros onde esses serviços são oferecidos.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg></span>
+                <span class="accordion-title">Defesa e Recursos</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Ter assegurado ampla defesa nos casos de aplicação de penas
+                disciplinares e recorrer à Coordenação/Supervisão Pedagógica sempre que se julgar prejudicado em seus
+                direitos.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                    <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" />
+                  </svg></span>
+                <span class="accordion-title">Banco de Oportunidades</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Após concluir o curso, inscrever-se no Cadastro de Encaminhamento e
+                Acompanhamento de Egressos ao Mercado de Trabalho, apresentando o certificado ou diploma
+                comprobatório.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEVERES -->
+        <div class="tab-content" id="tab-deveres">
+          <div class="accordion-item open">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg></span>
+                <span class="accordion-title">Pontualidade e Frequência</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body" style="max-height:200px">
+              <div class="accordion-body-inner">Frequentar as atividades de ensino com o percentual exigido (mínimo
+                75%), apresentar-se com pontualidade e permanecer em sala durante as aulas. Nos intervalos, dirigir-se
+                à
+                área de vivência ou biblioteca.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path
+                      d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H5v10h14V10h2.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z" />
+                  </svg></span>
+                <span class="accordion-title">Vestimenta Adequada</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Trajar-se adequadamente, sendo proibido o uso de bermudas, shorts,
+                camisetas regata, bonés, chinelos, mini-saias, tops ou vestimentas não compatíveis com o ambiente de
+                trabalho. Quando fornecido, o uniforme institucional é de uso obrigatório.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" />
+                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                  </svg></span>
+                <span class="accordion-title">Uso de Dispositivos Eletrônicos</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Durante as aulas, não fazer uso de telefone celular, fones de ouvido
+                ou
+                outros dispositivos que prejudiquem a atenção e o bom andamento das atividades. O uso de equipamentos
+                digitais é permitido apenas quando orientado pelo instrutor.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="3" y="9" width="18" height="12" rx="2" />
+                    <path d="M8 9V5a4 4 0 018 0v4" />
+                  </svg></span>
+                <span class="accordion-title">Cuidado com o Patrimônio</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Zelar pela ordem e asseio do prédio, mobiliário e material didático de
+                uso coletivo, responsabilizando-se pelos danos que vier a causar. Não lanchar nas dependências de sala
+                de aula, biblioteca ou sala de leitura.</div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-head" onclick="toggleAccordion(this)">
+              <div class="accordion-head-left">
+                <span class="acc-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                  </svg></span>
+                <span class="accordion-title">Proibições Gerais</span>
+              </div>
+              <span class="accordion-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg></span>
+            </div>
+            <div class="accordion-body">
+              <div class="accordion-body-inner">Não fumar nos ambientes fechados da instituição; não ingerir bebidas
+                alcoólicas ou utilizar-se de entorpecentes nas dependências; não portar objetos perigosos que possam
+                atrapalhar as atividades.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SANÇÕES -->
+        <div class="tab-content" id="tab-sancoes">
+          <div class="info-box" style="margin-bottom:26px">
+            <div class="info-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <div class="info-text">O não cumprimento de quaisquer normas do manual implicará em sanções progressivas.
+              Conheça o processo:</div>
+          </div>
+          <div class="sanctions-steps">
+            <div class="sanction-step">
+              <div class="sanction-num">1</div>
+              <div class="sanction-title">Advertência Verbal</div>
+              <div class="sanction-text">Primeira ocorrência — conversa com a coordenação</div>
+            </div>
+            <div class="sanction-step">
+              <div class="sanction-num">2</div>
+              <div class="sanction-title">Advertência Escrita</div>
+              <div class="sanction-text">Segunda ocorrência — registro formal no prontuário</div>
+            </div>
+            <div class="sanction-step">
+              <div class="sanction-num">3</div>
+              <div class="sanction-title">Suspensão</div>
+              <div class="sanction-text">Terceira ocorrência — encaminhamento à coordenação pedagógica</div>
+            </div>
+          </div>
+          <div class="info-box"
+            style="margin-top:8px;border-color:rgba(248,113,113,.28);background:rgba(248,113,113,.05)">
+            <div class="info-icon" style="color:#f87171">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+              </svg>
+            </div>
+            <div class="info-text"><strong>Desligamento:</strong> O aluno será desligado do curso ao receber três
+              sanções pelo mesmo motivo, ou ao praticar atos prejudiciais à moral, à instituição e às pessoas que dela
+              fazem parte.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAPA UNIDADES -->
+    <section id="unidades">
+      <div class="reveal">
+        <p class="section-label">Estamos em todo o Maranhão</p>
+        <h2 class="section-title">Nossas Unidades</h2>
+        <div class="divider"></div>
+        <p class="section-sub">Clique em uma unidade na lista ou no mapa para ver mais informações.</p>
+      </div>
+      <div class="map-layout reveal">
+        <div class="units-list" id="unitsList">
+          <div class="unit-item active" onclick="focusUnit(0)">
+            <div class="unit-item-name">CEP São Luís</div>
+            <div class="unit-item-addr">Rua do Passeio, 495 – Centro</div>
+            <span class="unit-item-tag">Sede Principal</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(1)">
+            <div class="unit-item-name">Restaurante Escola</div>
+            <div class="unit-item-addr">Rua de Nazaré, 242 – Centro, São Luís</div>
+            <span class="unit-item-tag">Gastronomia</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(2)">
+            <div class="unit-item-name">CEP Bacabal</div>
+            <div class="unit-item-addr">Rua Gonçalves Dias, 380 – Centro</div>
+            <span class="unit-item-tag">Interior</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(3)">
+            <div class="unit-item-name">CEP Caxias</div>
+            <div class="unit-item-addr">Av. Luís Sales, 151 – Ponte</div>
+            <span class="unit-item-tag">Interior</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(4)">
+            <div class="unit-item-name">CEP Imperatriz</div>
+            <div class="unit-item-addr">Rua Rui Barbosa, 203 – Centro</div>
+            <span class="unit-item-tag">Interior</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(5)">
+            <div class="unit-item-name">CEP Pinheiro</div>
+            <div class="unit-item-addr">Rua Rui Barbosa, 203 – Centro</div>
+            <span class="unit-item-tag">Interior</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(6)">
+            <div class="unit-item-name">CEP Santa Inês</div>
+            <div class="unit-item-addr">Beco do Cajueiro, 57 – Centro</div>
+            <span class="unit-item-tag">Interior</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(7)">
+            <div class="unit-item-name">Posto Avançado Balsas</div>
+            <div class="unit-item-addr">Av. Contorno, 1643 – B. de Fátima</div>
+            <span class="unit-item-tag">Posto Avançado</span>
+          </div>
+          <div class="unit-item" onclick="focusUnit(8)">
+            <div class="unit-item-name">Posto Avançado Timon</div>
+            <div class="unit-item-addr">Tv. Timbiras, 475 – Centro</div>
+            <span class="unit-item-tag">Posto Avançado</span>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+    </section>
+
+    <!-- SERVIÇOS -->
+    <section id="servicos">
+      <div class="reveal">
+        <p class="section-label">Estrutura e Suporte</p>
+        <h2 class="section-title">Serviços ao Aluno</h2>
+        <div class="divider"></div>
+        <p class="section-sub">Conheça todos os recursos disponíveis para apoiar sua formação profissional.</p>
+      </div>
+      <div class="services-grid reveal">
+        <div class="service-card">
+          <div class="service-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+            </svg>
+          </div>
+          <div class="service-title">Biblioteca</div>
+          <div class="service-text">Espaço de apoio às atividades de formação profissional, com acervo de livros,
+            periódicos, TCCs e documentos institucionais. Disponibiliza sala de multimeios para alunos e instrutores.
+          </div>
+          <ul class="service-list">
+            <li>Orientações sobre o acervo e sua utilização</li>
+            <li>Orientações de pesquisas e visita guiada</li>
+            <li>Biblioteca digital disponível online</li>
+            <li>Não é permitido consumir alimentos, fumar ou entrar com bolsas no acervo</li>
+          </ul>
+        </div>
+        <div class="service-card">
+          <div class="service-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" />
+              <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" />
+            </svg>
+          </div>
+          <div class="service-title">Banco de Oportunidades</div>
+          <div class="service-text">Canal de recrutamento que conecta egressos do SENAC às vagas abertas pelas
+            empresas
+            parceiras, além de oferecer orientação profissional e acompanhamento de carreira.</div>
+          <ul class="service-list">
+            <li>Empresas cadastradas anunciam suas vagas</li>
+            <li>Egressos cadastram-se com currículo e documentos</li>
+            <li>Currículos alinhados ao perfil das vagas são enviados às empresas</li>
+            <li>Necessário ter certificado de conclusão do SENAC/MA</li>
+          </ul>
+        </div>
+        <div class="service-card">
+          <div class="service-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8h1a4 4 0 010 8h-1" />
+              <path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z" />
+              <line x1="6" y1="1" x2="6" y2="4" />
+              <line x1="10" y1="1" x2="10" y2="4" />
+              <line x1="14" y1="1" x2="14" y2="4" />
+            </svg>
+          </div>
+          <div class="service-title">Restaurante Escola</div>
+          <div class="service-text">Ambiente de prática profissional real onde alunos dos cursos de Cozinheiro e
+            Garçom
+            atuam com atendimento direto ao cliente, orientados por instrutores especializados.</div>
+          <ul class="service-list">
+            <li>Aos sábados, o restaurante é aberto ao público</li>
+            <li>Alunos escalados têm direito a refeições diárias</li>
+            <li>Frequência mínima de 100% na prática supervisionada</li>
+            <li>Uniforme completo e limpo é obrigatório</li>
+          </ul>
+        </div>
+        <div class="service-card">
+          <div class="service-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <div class="service-title">Projeto Integrador</div>
+          <div class="service-text">Unidade curricular estratégica e obrigatória que articula as competências
+            profissionais do curso para o planejamento e desenvolvimento de um produto, serviço ou solução de uma
+            situação-problema.</div>
+          <ul class="service-list">
+            <li>Obrigatório para Aprendizagem, Qualificação e Habilitação Técnica</li>
+            <li>Integra todas as competências desenvolvidas no curso</li>
+            <li>Orientado e supervisionado pelos instrutores</li>
+            <li>Resultado prático e aplicável ao mercado de trabalho</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA STRIP -->
+    <div class="cta-strip">
+      <div class="cta-strip-title">Pronto para começar sua jornada?</div>
+      <div class="cta-strip-sub">Visite uma de nossas 9 unidades no Maranhão ou acesse nosso site para mais
+        informações.
+      </div>
+      <div class="cta-strip-btns">
+        <a href="http://www.ma.senac.br" target="_blank" class="btn-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+          </svg>
+          Acessar o Site
+        </a>
+        <a href="#unidades" class="btn-outline-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          Ver Unidades
+        </a>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="footer-logo">SENAC <span>Maranhão</span></div>
+      <div class="footer-text">Manual do Aluno — 4ª Edição, 2025<br>Turma de T.I para Internet</div>
+      <div class="footer-links">
+        <a href="http://www.ma.senac.br" target="_blank" rel="noopener">www.ma.senac.br</a>
+        <div class="footer-divider"></div>
+        <a href="mailto:ouvidoria@ma.senac.br">ouvidoria@ma.senac.br</a>
+      </div>
+    </footer>
+
+    <!-- SIDEBAR BUTTON -->
+    <button class="sidebar-btn" id="sidebarBtn" title="Abrir sidebar">≡</button>
+
+    <!-- SIDEBAR MODAL -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar-modal" id="sidebarModal">
+      <button onclick="closeSidebar()" style="
+      background: transparent;
+      color: white;
+      position: fixed;
+      top: 0px;
+      right: 0px;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1002;">✕</button>
+      <iframe src="http://192.168.205.200:3000/chat.html" title="SenacShorts" width="100%" height="100%"></iframe>
+    </div>
+  </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // --- SIDEBAR ---
+    const sidebarBtn = document.getElementById('sidebarBtn');
+    const sidebarModal = document.getElementById('sidebarModal');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const sidebarCloseBtn = document.getElementById('sidebarClosBtn');
+    const sidebarContent = document.getElementById('sidebarContent');
+
+    function toggleNav() {
+      const nav = document.getElementById('mainNav');
+      const trigger = document.getElementById('navTrigger');
+      nav.classList.toggle('open');
+      trigger.classList.toggle('open');
+    }
+
+    function openSidebar() {
+      sidebarModal.classList.add('open');
+      sidebarOverlay.classList.add('show');
+      document.body.classList.add('sidebar-open');
+    }
+
+    function closeSidebar() {
+      sidebarModal.classList.remove('open');
+      sidebarOverlay.classList.remove('show');
+      document.body.classList.remove('sidebar-open');
+    }
+
+    sidebarBtn.addEventListener('click', openSidebar);
+    sidebarOverlay.addEventListener('click', closeSidebar);
+
+
+    fetch('chat.html')
+      .then(r => r.text())
+      .then(html => {
+        document.getElementById('sidebarContent').innerHTML = html;
+      })
+      .catch(e => {
+        document.getElementById('sidebarContent').innerHTML = '<div style="color:var(--orange);padding:10px">Erro ao carregar conteúdo: ' + e.message + '</div>';
+      });
+
+    // Substitua o código do loader atual por este:
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const loader = document.getElementById('loader');
+        loader.classList.add('hidden');
+
+        // Remove o loader do HTML após a animação de fade (500ms) para liberar o scroll
+        setTimeout(() => {
+          loader.remove();
+        }, 500);
+      }, 1800);
+    });
+
+    // --- NAV SCROLL ---
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('mainNav');
+      const backTop = document.getElementById('backTop');
+      if (window.scrollY > 80) { nav.classList.add('scrolled'); } else { nav.classList.remove('scrolled'); }
+      if (window.scrollY > 400) { backTop.classList.add('show'); } else { backTop.classList.remove('show'); }
+    });
+    function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    // --- MOBILE MENU ---
+    function toggleMenu() {
+      const menu = document.getElementById('mobileMenu');
+      const ham = document.getElementById('hamburger');
+      menu.classList.toggle('open');
+      ham.classList.toggle('open');
+      document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
+    }
+
+    // --- TABS ---
+    function switchTab(id) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        const ids = ['direitos', 'deveres', 'sancoes'];
+        b.classList.toggle('active', ids[i] === id);
+      });
+      document.querySelectorAll('.tab-content').forEach(c => {
+        c.classList.toggle('active', c.id === 'tab-' + id);
+      });
+    }
+
+    // --- ACCORDION ---
+    function toggleAccordion(head) {
+      const item = head.parentElement;
+      const body = item.querySelector('.accordion-body');
+      const isOpen = item.classList.contains('open');
+      item.closest('.tab-content').querySelectorAll('.accordion-item').forEach(i => {
+        i.classList.remove('open');
+        i.querySelector('.accordion-body').style.maxHeight = '0';
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      }
+    }
+    document.querySelectorAll('.accordion-item.open').forEach(item => {
+      const body = item.querySelector('.accordion-body');
+      if (body) body.style.maxHeight = body.scrollHeight + 'px';
+    });
+
+    // --- MAP ---
+    const units = [
+      { name: 'CEP São Luís', addr: 'Rua do Passeio, 495 – Centro', phone: '(98) 3198-1515', lat: -2.5248, lng: -44.2945, tag: 'Sede Principal' },
+      { name: 'Restaurante Escola', addr: 'Rua de Nazaré, 242 – Centro, São Luís', phone: '(98) 3198-1105', lat: -2.5290, lng: -44.2980, tag: 'Gastronomia' },
+      { name: 'CEP Bacabal', addr: 'Rua Gonçalves Dias, 380 – Centro', phone: '(99) 3621-1247', lat: -4.2264, lng: -44.7889, tag: 'Interior' },
+      { name: 'CEP Caxias', addr: 'Av. Luís Sales, 151 – Ponte', phone: '(99) 3521-5007', lat: -4.8681, lng: -43.3555, tag: 'Interior' },
+      { name: 'CEP Imperatriz', addr: 'Rua Rui Barbosa, 203 – Centro', phone: '(99) 3524-2961', lat: -5.5246, lng: -47.4927, tag: 'Interior' },
+      { name: 'CEP Pinheiro', addr: 'Rua Rui Barbosa, 203 – Centro', phone: '(99) 3524-4489', lat: -2.5227, lng: -45.0822, tag: 'Interior' },
+      { name: 'CEP Santa Inês', addr: 'Beco do Cajueiro, 57 – Centro', phone: '(98) 3653-1601', lat: -3.6658, lng: -45.3796, tag: 'Interior' },
+      { name: 'Posto Avançado Balsas', addr: 'Av. Contorno, 1643 – B. de Fátima', phone: '(99) 3541-7408', lat: -7.5320, lng: -46.0359, tag: 'Posto Avançado' },
+      { name: 'Posto Avançado Timon', addr: 'Tv. Timbiras, 475 – Centro', phone: '(99) 3212-9815', lat: -5.0939, lng: -42.8346, tag: 'Posto Avançado' },
+    ];
+
+    const map = L.map('map', { zoomControl: true }).setView([-4.5, -44.5], 7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+    }).addTo(map);
+
+    const orangeIcon = L.divIcon({
+      html: `<div style="width:26px;height:26px;border-radius:50%;background:#F7941D;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.4);font-family:Raleway,sans-serif">S</div>`,
+      className: '', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14]
+    });
+
+    const markers = units.map((u, i) => {
+      const m = L.marker([u.lat, u.lng], { icon: orangeIcon }).addTo(map);
+      m.bindPopup(`<div class="popup-title">${u.name}</div><div class="popup-addr">${u.addr}</div><div class="popup-phone">${u.phone}</div>`);
+      m.on('click', () => setActiveUnit(i));
+      return m;
+    });
+
+    function focusUnit(i) {
+      setActiveUnit(i);
+      map.setView([units[i].lat, units[i].lng], 14, { animate: true });
+      markers[i].openPopup();
+    }
+
+    function setActiveUnit(i) {
+      document.querySelectorAll('.unit-item').forEach((el, j) => el.classList.toggle('active', j === i));
+    }
+
+    // --- SCROLL REVEAL ---
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          // Animate freq bar when in view
+          if (e.target.querySelector('#freqBar')) {
+            setTimeout(() => document.getElementById('freqBar').classList.add('animated'), 300);
+          }
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: .1 });
+    document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el => observer.observe(el));
+
+    // Add staggered delay to grid children
+    document.querySelectorAll('.quick-grid .quick-card, .courses-grid .course-card, .eval-grid .eval-card, .hours-cards .hour-card').forEach((el, i) => {
+      el.style.transitionDelay = (i * 0.08) + 's';
+      el.classList.add('reveal');
+      observer.observe(el);
+    });
+    function openFireModal() {
+      document.getElementById('fireModalOverlay').classList.add('open');
+    }
+    function closeFireModal() {
+      document.getElementById('fireModalOverlay').classList.remove('open');
+    }
+  </script>
+</body>
+
+</html>

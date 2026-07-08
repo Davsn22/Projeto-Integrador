@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <button id="btnAlerta" onclick="ExibirAlerta()">Exibir Alerta</button>
+    <p id="mensagemStatus">Operação Liberada</p>    
+</body>
+<script>
+let btnAlerta = document.getElementById("btnAlerta");
+let mensagemStatus = document.getElementById("mensagemStatus");
+function ExibirAlerta() {
+mensagemStatus.innerHTML = "Operação Bloqueada";
+btnAlerta.style.display = "none";
+}
+</script></html>
